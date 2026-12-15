@@ -1,14 +1,14 @@
 {
- "envGap": "3.8\\times10^{-4}",
- "envDFmax": "1.35",
+ "envGap": "2.6\\times10^{-4}",
+ "envDFmax": "1.52",
  "envDFmaxAt": "0.98",
- "envDFRootStar": "1.16",
- "envDFQuarterStar": "1.21",
- "envDFMidStar": "1.26",
- "envDFThreeQuarterStar": "1.31",
- "envShortCross": "0.56",
- "envDFRootShort": "0.52",
- "envDFQuarterShort": "0.54",
- "envDFMidShort": "0.89",
- "envDFThreeQuarterShort": "1.40"
+ "envDFRootStar": "1.19",
+ "envDFQuarterStar": "1.25",
+ "envDFMidStar": "1.34",
+ "envDFThreeQuarterStar": "1.43",
+ "envShortCross": "0.48",
+ "envDFRootShort": "0.55",
+ "envDFQuarterShort": "0.59",
+ "envDFMidShort": "1.05",
+ "envDFThreeQuarterShort": "1.96"
 }
