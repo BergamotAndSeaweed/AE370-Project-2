@@ -17,6 +17,10 @@ from .gust import FT, design_gust_velocity
 
 G0 = 9.80665
 
+# Resolution chosen in scripts/06_resolution.py (report Sec. 3.3)
+N_ELEM = 16          # elements
+DT = 0.0025          # time step [s] = T1/200 for the baseline wing (f1 = 2 Hz)
+
 
 def isa_density(h):
     """ISA troposphere density [kg/m^3] at geometric altitude h [m] (h < 11 km)."""

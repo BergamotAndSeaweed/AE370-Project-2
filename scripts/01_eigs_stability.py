@@ -11,12 +11,12 @@ import numpy as np
 from scipy.linalg import eig, eigh
 
 from wingust.march import first_order_matrix
-from wingust.params import BASELINE as WING
+from wingust.params import BASELINE as WING, DT, N_ELEM
 from wingust.plotting import plt, savefig
 
 RK4_IMAG_LIMIT = 2 * np.sqrt(2)
-N_CHOSEN = 16          # placeholder until Sec. 3.3 picks n
-DT_CHOSEN = 0.005      # placeholder until Sec. 3.3 picks dt [s]
+N_CHOSEN = N_ELEM      # chosen in 06_resolution.py (Sec. 3.3)
+DT_CHOSEN = DT
 
 print(f"Baseline wing: L = {WING.L} m, EI(0) = {WING.EI_root:.4e} N m^2, "
       f"rho = {WING.rho:.4f} kg/m^3, c_a(0) = {WING.c_a(0):.1f} N s/m^2")
