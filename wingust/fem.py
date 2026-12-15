@@ -19,7 +19,7 @@
 # root rows are what recover the root shear and moment from equilibrium
 # (the "reaction" method in loads.py).
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import scipy.sparse as sp
@@ -179,6 +179,26 @@ def assemble(n, L, EI, m, c=0.0, n_gauss=4):
         M_full=M_full, C_full=C_full, K_full=K_full, F_full=F_full,
         n_gauss=n_gauss,
     )
+
+
+def add_point_mass(model, m_p, x_p):
+    """Copy of a BeamModel with a point mass m_p [kg] at x_p [m] (e.g. an engine).
+
+    Consistent with the weak form: the kinetic energy 1/2 m_p w(x_p)^2 adds
+    m_p N(x_p) N(x_p)^T to the full mass matrix (translation only, no rotary
+    inertia). The reduced M and the full M_full (used by the root reaction)
+    both get it.
+    """
+    if m_p == 0.0:
+        return model
+    e = min(int(x_p // model.h), model.n - 1)
+    N = shape(np.array([x_p / model.h - e]), model.h)[:, 0]
+    idx = _element_indices(e)
+    r, c = np.meshgrid(idx, idx, indexing="ij")
+    add = sp.coo_matrix((m_p * np.outer(N, N).ravel(), (r.ravel(), c.ravel())),
+                        shape=model.M_full.shape).tocsr()
+    M_full = (model.M_full + add).tocsr()
+    return replace(model, M_full=M_full, M=M_full[2:, 2:].tocsc())
 
 
 # ---------------------------------------------------------------------------

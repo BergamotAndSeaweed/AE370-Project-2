@@ -5,7 +5,7 @@
 #     nums = ReportNumbers("07")
 #     nums["Hstar"] = f"{H:.0f}"
 #     nums.save()
-# which writes results/numbers/07.json. scripts/10_report_numbers.py then
+# which writes results/numbers/07.json. scripts/11_report_numbers.py then
 # collects every file into report/numbers.tex as LaTeX macros (\Hstar, ...).
 # So when params.py changes, `python run_all.py` updates every number in the
 # report text as well as every figure; nothing is typed in by hand.

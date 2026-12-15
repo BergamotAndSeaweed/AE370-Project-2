@@ -60,14 +60,15 @@ python run_all.py           # every script, every figure and CSV (~30 s)
 | `07_gust_sweep.py` | 4.1 Gust sweep (Figure A) | H*, peak root moment; `results/gust_sweep.csv`, `fig07_gust_sweep` |
 | `08_stiffness_sweep.py` | 4.2 Dynamic factor vs period ratio (Figure B) | `results/stiffness_sweep.csv`, `fig08_stiffness_sweep` |
 | `09_envelope.py` | 4.3 Spanwise envelope (Figure C) | dynamic vs quasi-static moment along the span; `fig09_envelope` |
-| `10_report_numbers.py` | all | collects the numbers from 01–09 and the parameter table into `report/numbers.tex` |
-| `11_overleaf_zip.py` | all | packs `main.tex`, `numbers.tex` and the figures into `report/AE370-Project-2-overleaf.zip` |
+| `10_engine_mass.py` | 4.4 Extension: the engine (Figure D) | engine as a point mass at the A320 station and moved along the span; `fig10_engine` |
+| `11_report_numbers.py` | all | collects the numbers from 01–10 and the parameter table into `report/numbers.tex` |
+| `12_overleaf_zip.py` | all | packs `main.tex`, `numbers.tex` and the figures into `report/AE370-Project-2-overleaf.zip` |
 
 ## The report
 
 `report/main.tex` is the report. Every computed number in it is a LaTeX macro
 (`\Hstar`, `\Mstar`, `\DFmax`, ...) defined in `report/numbers.tex`, which
-`scripts/10_report_numbers.py` generates from the numbers that scripts 01–09 record
+`scripts/11_report_numbers.py` generates from the numbers that scripts 01–10 record
 (`wingust/report.py`, saved to `results/numbers/`). So after a change to
 `wingust/params.py`:
 
