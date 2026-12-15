@@ -9,8 +9,6 @@
 % Do not type result numbers into this file; add them to the script that
 % computes them (wingust/report.py explains how).
 %
-% Red [bracketed] \draftnote{...} items are open tasks for the group. Delete each
-% one as you resolve it; \draftfalse below hides any that remain.
 \documentclass[11pt]{article}
 
 \usepackage[margin=1in]{geometry}
@@ -39,15 +37,6 @@
 \sisetup{group-separator={,}}
 
 \input{numbers.tex}
-
-% ---- draft notes -------------------------------------------------------------
-\newif\ifdraft
-\draftfalse
-\ifdraft
-  \newcommand{\draftnote}[1]{\textcolor{red!70!black}{\sffamily\small[#1]}}
-\else
-  \newcommand{\draftnote}[1]{}
-\fi
 
 % ---- notation (one place, matches the notation sheet) -----------------------
 \newcommand{\Mroot}{M_{\mathrm{root}}}
@@ -185,7 +174,7 @@ static spar and the factor of~2 under a step load) serve as the checks in \cref{
 % =============================================================================
 \section{The Method}
 \label{sec:method}
-% Person 2 owns this section.
+% Francesco Cirulli: section lead.
 % =============================================================================
 
 We use the method of lines: cubic Hermite finite elements in space (Lectures 18--19) reduce
@@ -392,7 +381,7 @@ method; here it follows directly from the trapezoid rule.
 % =============================================================================
 \section{Correct Implementation}
 \label{sec:impl}
-% Person 3 owns this section.
+% David Pausan: section lead.
 % =============================================================================
 
 The method is implemented from scratch in the package \texttt{wingust}. No library time integrator
@@ -511,7 +500,7 @@ $\Delta t=T_1/\kChosen=\dtChosen$~s}, about \stepsPerShortGust\ steps across the
 % =============================================================================
 \section{Results}
 \label{sec:results}
-% Person 4 owns this section. Every figure: lead-in sentence before, number after.
+% Axel Arzola: section lead.
 % =============================================================================
 
 \subsection{The critical gust}
@@ -660,18 +649,20 @@ natural next step is to couple torsion to bending.
 % =============================================================================
 \section{Contributions}
 \label{sec:contrib}
-% Build this from the shared task log, not from memory.
+% Group responsibility and estimated contribution shares.
 % =============================================================================
+
+The following table records the group's allocation of responsibilities and estimated contribution shares. The scope of AI-generated code, figures and text is disclosed in the Acknowledgments.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X r@{}}
 \toprule
-Member & Specific contributions & Share \\
+Member & Responsibilities and contributions & Share \\
 \midrule
-Joel Kwon & Wrote the report outline and work plan, including the premise, the research question, the section-by-section plan and the fixes for the Project~1 feedback. Oversaw all parts of the project for cohesion: kept the premise, method, verification and results consistent in notation and in the question they answer, and reviewed each section. & 25\% \\
-Francesco Cirulli & Owned Sec.~2: derived the weak form, the first-order system and the trapezoid error, stability and phase analysis; wrote \texttt{fem.py} (assembly, Gauss quadrature) and \texttt{01\_eigs\_stability.py}; made \cref{fig:stability}; wrote \cref{alg:trap}; reviewed Sec.~3. & 25\% \\
-David Pausan & Owned Sec.~3: wrote \texttt{march.py} and \texttt{loads.py} (root reaction); wrote scripts 02--06 and the CI tests; derived the manufactured forcing; chose $n$ and $\Delta t$; made \cref{fig:mms,fig:static,fig:resolution}; reviewed Sec.~4. & 25\% \\
-Axel Arzola & Owned Sec.~4: wrote \texttt{response.py} and scripts 07--09 and \texttt{run\_all.py}; ran the gust, stiffness and spanwise studies and the extension; made \cref{fig:sweep,fig:stiff,fig:envelope}; set up the repository and CI; reviewed Sec.~1. & 25\% \\
+Joel Kwon & Led the premise, research question, report outline and work plan, including the response to Project~1 feedback; coordinated the consistency of notation and objectives across sections and reviewed the report. & 25\% \\
+Francesco Cirulli & Responsible for Sec.~2: weak form, first-order system, trapezoid error, stability and phase analysis, finite element assembly and eigenvalue analysis (\texttt{fem.py}, \texttt{01\_eigs\_stability.py}), \cref{fig:stability} and \cref{alg:trap}; review of Sec.~3. & 25\% \\
+David Pausan & Responsible for Sec.~3: time marching, root-moment recovery, manufactured forcing, convergence and verification studies, resolution selection, scripts 02--06 and associated tests and figures; review of Sec.~4. & 25\% \\
+Axel Arzola & Responsible for Sec.~4: gust, stiffness, spanwise and engine studies, associated scripts and figures, and repository and CI organization; review of Sec.~1. & 25\% \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -707,7 +698,7 @@ MZFW, spread over the exposed panel in proportion to the chord. The stiffness is
 between 15\% and 60\% chord with covers sized to carry the ultimate ($n=3.75$) root moment at
 400~MPa, which gives $EI_r=\parEIrootSci$~N\,m$^2$ and $f_1=\parFone$~Hz with that mass.
 
-\begin{table}[h!]
+\begin{table}[H]
 \centering\small
 \caption{Baseline wing and gust parameters: Airbus A320-200 (WV000), exposed wing (\texttt{wingust/params.py}).}
 \label{tab:params}
@@ -748,6 +739,6 @@ this report. \emph{Parameters:} it researched the A320-200 data and the 14~CFR~2
 and derived the wing mass, stiffness and lift-curve slope in \cref{app:params}, citing each source.
 \emph{Results and writing:} it ran the gust, stiffness, spanwise and engine studies, made the
 figures, and drafted the text of Sections~2--4 and the appendix; Section~1 was written by the group
-and later merged with the AI-drafted parameter section.
+and later merged with the AI-drafted parameter section. ChatGPT (OpenAI) assisted with final editorial preparation of the contribution statements and compilation of the report; the technical content was not changed during this final preparation.
 
 \end{document}
