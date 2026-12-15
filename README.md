@@ -102,34 +102,51 @@ O(Δx⁴) in the MMS, against O(Δx²) for EI(0)w″(0).
 
 ## Resolution (Sec. 3.3)
 
-All results use **n = 16 elements and Δt = T₁/200 = 0.0025 s** (`N_ELEM`, `DT` in
-`params.py`). With the reaction recovery the peak root moment changes by under
-0.1 % from n = 4 on; EI·w″ needs n = 8 for 0.5 %, and n = 16 also resolves the
-spanwise envelope. In time, the peak converges to 0.5 % by Δt = T₁/100, but at
-H = 30 ft the whole M_root(t) history still changed by 1.35 % against Δt/4, so the
-script halved Δt once (0.36 % at T₁/200). That change fell by 3.8× for a 2× smaller
-step, the O(Δt²) truncation error, not ringing of the undamped high modes.
+All results use **n = 16 elements and Δt = T₁/200 = 0.0015625 s** (`N_ELEM`, `DT` in
+`params.py`, with f₁ = 3.2 Hz). With the reaction recovery the peak root moment is within 0.5 %
+from n = 4 on; EI·w″ needs n = 8 for 0.5 %, and n = 16 also resolves the
+spanwise envelope. In time, the peak converges to 0.1 % by Δt = T₁/200, but at H = 30 ft
+the whole M_root(t) history still changed by 2.0 % against Δt/4 at T₁/100, so the script
+halved Δt once (0.59 % at T₁/200). That change fell by 3.4× for a 2× smaller step, the
+O(Δt²) truncation error, not ringing of the undamped high modes.
 
-## Results with the draft parameters
+## Results with the A320-class parameters
 
 | | |
 |---|---|
-| Critical gust H* | 214 ft (gust duration 1.74 T₁) |
-| Peak incremental root moment at H* | 1.72 MN m, 1.16 × its quasi-static value |
-| Against the largest quasi-static value (H = 350 ft) | +6.5 % |
-| Largest dynamic factor | 1.19 at H = 166 ft (duration 1.35 T₁) |
-| Dynamic factor < 1 (flexibility relieves the load) | H < 94 ft |
-| Stiffness sweep, EI × 0.25 to × 4 (f₁ = 1 to 4 Hz) | max factor 1.01 to 1.33, near duration ≈ 1.1–1.5 T₁ |
-| Span, at H* | factor rises from 1.16 at the root to 1.31 at 3/4 span |
-| Span, at H = 30 ft | 0.52 at the root but above 1 outboard of mid-span |
+| Critical gust H* | 190 ft (gust duration 1.67 T₁) |
+| Peak incremental root moment at H* | 2.38 MN m, 1.19 × its quasi-static value |
+| Against the largest quasi-static value (H = 350 ft) | +7.1 % |
+| Largest dynamic factor | 1.21 at H = 150 ft (duration 1.32 T₁) |
+| Dynamic factor < 1 (flexibility relieves the load) | H < 86 ft |
+| Stiffness sweep, EI × 0.25 to × 4 (f₁ = 1.6 to 6.4 Hz) | max factor 1.07 to 1.33, near duration ≈ 1.2–1.5 T₁ |
+| Span, at H* | factor rises from 1.19 at the root to 1.44 at 3/4 span |
+| Span, at H = 30 ft | 0.55 at the root but above 1 outboard of mid-span |
 
 The stiffness curves do not collapse: the first-mode aerodynamic damping ratio
-ζ₁ = c_a/(2mω₁) falls from 0.53 to 0.13 as the wing stiffens, so stiffer wings
-overshoot more.
+ζ₁ falls from 0.41 to 0.10 as the wing stiffens, so stiffer wings overshoot more.
+
+With the earlier draft parameters (L = 15 m, f₁ = 2 Hz, V = 150 m/s, F_g = 1) H* was
+214 ft and the root factor 1.16.
 
 ## Parameters
 
-`wingust/params.py` holds draft values from the outline: L = 15 m, chord 4 → 1.5 m,
-m 250 → 75 kg/m, linear EI taper to 15 % at the tip with EI(0) scaled so f₁ = 2 Hz,
-V = 150 m/s TAS at 15,000 ft (ISA ρ = 0.771 kg/m³), a₀ = 2π, U_ref = 44 ft/s EAS,
-F_g = 1. These are to be finalized and cited (Sec. 1.3).
+`wingust/params.py` models the exposed wing of an Airbus A320-200 (WV000), with every
+number traced to a source in its header:
+
+| Quantity | Value | Source |
+|---|---|---|
+| Semi-span outboard of side of body | 14.98 m | span 33.91 m, S = 122.4 m², taper 0.24 (Jenkinson et al., Data A); fuselage 3.95 m (Airbus AC) |
+| Chord, side of body → tip | 5.31 → 1.40 m | trapezoidal reference wing |
+| Mass per span | 315 → 83 kg/m (2,980 kg per panel), ∝ chord | Torenbeek Eq. 8-12 at MZFW, dry wing |
+| EI(x) | EI(0) (c/c_root)³, EI(0) = 3.7e8 N m² | box at 15–60 % chord sized for n_ult = 3.75 at 400 MPa |
+| f₁ (clamped) | 3.2 Hz | from that EI and mass (3.18 Hz) |
+| a₀ | 5.65 /rad | swept-wing slope, AR 9.39, Λ¼ = 25°, M 0.688 (Raymer Eq. 12.6) |
+| Flight condition | V_C = VMO = 350 KCAS at 15,000 ft = 221.7 m/s TAS, ρ = 0.771 kg/m³ | EASA TCDS A.064 |
+| U_ref | 44 ft/s EAS at 15,000 ft | 14 CFR 25.341(a)(5)(i) |
+| F_g | 0.897 (0.834 at sea level, Z_mo = 39,100 ft) | 25.341(a)(6) with MLW/MTOW = 0.878, MZFW/MTOW = 0.823 |
+| H range | 30 to 350 ft | 25.341(a)(3) |
+
+`params.derived_values()` reproduces the derived numbers. The model leaves out the
+engine (3.8 m from the root, moving f₁ by about 2 %), wing fuel, torsion, sweep and
+unsteady aerodynamics.
