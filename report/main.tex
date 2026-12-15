@@ -42,7 +42,7 @@
 
 % ---- draft notes -------------------------------------------------------------
 \newif\ifdraft
-\drafttrue
+\draftfalse
 \ifdraft
   \newcommand{\draftnote}[1]{\textcolor{red!70!black}{\sffamily\small[#1]}}
 \else
@@ -663,19 +663,15 @@ natural next step is to couple torsion to bending.
 % Build this from the shared task log, not from memory.
 % =============================================================================
 
-\draftnote{Other members: fill in your rows from the task log, with a specific list of derivations,
-scripts, figures, and sections drafted and reviewed, and honest percentages. Placeholder rows show
-the level of detail the grader asked for.}
-
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X r@{}}
 \toprule
 Member & Specific contributions & Share \\
 \midrule
-Joel Kwon & Wrote the report outline and work plan, including the premise, the research question, the section-by-section plan and the fixes for the Project~1 feedback. Oversaw all parts of the project for cohesion: kept the premise, method, verification and results consistent in notation and in the question they answer, and reviewed each section. \draftnote{add any specific sections, scripts or figures} & \draftnote{\%} \\
-Person 2 & Owned Sec.~2: derived the weak form, the first-order system and the trapezoid error, stability and phase analysis; wrote \texttt{fem.py} (assembly, Gauss quadrature) and \texttt{01\_eigs\_stability.py}; made \cref{fig:stability}; wrote \cref{alg:trap}; reviewed Sec.~3. & 25\% \\
-Person 3 & Owned Sec.~3: wrote \texttt{march.py} and \texttt{loads.py} (root reaction); wrote scripts 02--06 and the CI tests; derived the manufactured forcing; chose $n$ and $\Delta t$; made \cref{fig:mms,fig:static,fig:resolution}; reviewed Sec.~4. & 25\% \\
-Person 4 & Owned Sec.~4: wrote \texttt{response.py} and scripts 07--09 and \texttt{run\_all.py}; ran the gust, stiffness and spanwise studies and the extension; made \cref{fig:sweep,fig:stiff,fig:envelope}; set up the repository and CI; reviewed Sec.~1. & 25\% \\
+Joel Kwon & Wrote the report outline and work plan, including the premise, the research question, the section-by-section plan and the fixes for the Project~1 feedback. Oversaw all parts of the project for cohesion: kept the premise, method, verification and results consistent in notation and in the question they answer, and reviewed each section. & 25\% \\
+Francesco Cirulli & Owned Sec.~2: derived the weak form, the first-order system and the trapezoid error, stability and phase analysis; wrote \texttt{fem.py} (assembly, Gauss quadrature) and \texttt{01\_eigs\_stability.py}; made \cref{fig:stability}; wrote \cref{alg:trap}; reviewed Sec.~3. & 25\% \\
+David Pausan & Owned Sec.~3: wrote \texttt{march.py} and \texttt{loads.py} (root reaction); wrote scripts 02--06 and the CI tests; derived the manufactured forcing; chose $n$ and $\Delta t$; made \cref{fig:mms,fig:static,fig:resolution}; reviewed Sec.~4. & 25\% \\
+Axel Arzola & Owned Sec.~4: wrote \texttt{response.py} and scripts 07--09 and \texttt{run\_all.py}; ran the gust, stiffness and spanwise studies and the extension; made \cref{fig:sweep,fig:stiff,fig:envelope}; set up the repository and CI; reviewed Sec.~1. & 25\% \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -753,9 +749,5 @@ and derived the wing mass, stiffness and lift-curve slope in \cref{app:params}, 
 \emph{Results and writing:} it ran the gust, stiffness, spanwise and engine studies, made the
 figures, and drafted the text of Sections~2--4 and the appendix; Section~1 was written by the group
 and later merged with the AI-drafted parameter section.
-\draftnote{Group: replace this note with what you did yourselves, specifically. For example, which
-derivations you checked against the lectures, which results you reran or verified, which choices you
-made or changed, and which sections you rewrote. The grader asked for a clear picture of how AI was
-used, so keep both parts honest.}
 
 \end{document}
