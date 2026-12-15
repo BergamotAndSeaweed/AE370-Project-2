@@ -10,8 +10,9 @@ import json
 import numpy as np
 
 from wingust.gust import FT
-from wingust.params import BASELINE as WING, DT, N_ELEM
-from wingust.report import NUM_DIR, ROOT, ReportNumbers
+from wingust.params import (BASELINE as WING, DT, FUSELAGE_WIDTH, KT, MLW, MTOW, MZFW, N_ELEM,
+                             S_REF, SPAN, TAPER, VMO_KCAS, Z_MO, flight_profile_alleviation)
+from wingust.report import NUM_DIR, ROOT, ReportNumbers, sci_tex
 
 # ---- parameter table (Sec. 1.3), straight from params.py --------------------
 p = ReportNumbers("00_params")
@@ -20,24 +21,39 @@ p["parChordRoot"] = f"{WING.c_root:g}"
 p["parChordTip"] = f"{WING.c_tip:g}"
 p["parMassRoot"] = f"{WING.m_root:g}"
 p["parMassTip"] = f"{WING.m_tip:g}"
-p["parEItip"] = f"{WING.EI_tip_ratio:g}"
+p["parEIexp"] = f"{WING.EI_exponent:g}"
+p["parEItip"] = f"{float(WING.EI_shape(WING.L)):.3f}"
+p["parEIrootSci"] = sci_tex(WING.EI_root, 2)
+p["parMach"] = f"{WING.V / np.sqrt(1.4 * 287.05287 * (288.15 - 0.0065 * WING.altitude)):.3f}"
+p["parVkt"] = f"{WING.V / KT:.0f}"
+p["parVcas"] = f"{VMO_KCAS:.0f}"
+p["parFgSL"] = f"{flight_profile_alleviation(0.0):.3f}"
+p["parMTOW"] = f"{MTOW:,.0f}".replace(",", "{,}")
+p["parMLW"] = f"{MLW:,.0f}".replace(",", "{,}")
+p["parMZFW"] = f"{MZFW:,.0f}".replace(",", "{,}")
+p["parZmo"] = f"{Z_MO:,.0f}".replace(",", "{,}")
+p["parSpan"] = f"{SPAN:g}"
+p["parSref"] = f"{S_REF:g}"
+p["parTaper"] = f"{TAPER:g}"
+p["parAR"] = f"{SPAN**2 / S_REF:.2f}"
+p["parFuseWidth"] = f"{FUSELAGE_WIDTH:g}"
 p["parEIroot"] = f"{WING.EI_root / 1e6:.1f}"
 p["parFone"] = f"{WING.f1_target:g}"
 p["parAzero"] = r"2\pi" if np.isclose(WING.a0, 2 * np.pi) else f"{WING.a0:.2f}"
 p["parAltFt"] = f"{WING.altitude / FT:,.0f}".replace(",", "{,}")
 p["parAltM"] = f"{WING.altitude:,.0f}".replace(",", "{,}")
 p["parRho"] = f"{WING.rho:.3f}"
-p["parV"] = f"{WING.V:g}"
+p["parV"] = f"{WING.V:.1f}"
 p["parUrefEASft"] = f"{WING.U_ref_EAS / FT:g}"
 p["parUrefTAS"] = f"{WING.U_ref:.1f}"
 p["parUrefTASft"] = f"{WING.U_ref / FT:.1f}"
-p["parFg"] = f"{WING.F_g:g}"
+p["parFg"] = f"{WING.F_g:.3f}"
 p["parCaRoot"] = f"{WING.c_a(0.0):,.0f}".replace(",", "{,}")
 p["parCaTip"] = f"{WING.c_a(WING.L):,.0f}".replace(",", "{,}")
 p["parMassTotal"] = f"{0.5 * (WING.m_root + WING.m_tip) * WING.L:,.0f}".replace(",", "{,}")
 p["parN"] = str(N_ELEM)
 p["parDt"] = f"{DT:g}"
-p["parDtMs"] = f"{DT * 1e3:g}"
+p["parDtMs"] = f"{DT * 1e3:.2f}"
 p.save()
 
 # ---- collect everything ------------------------------------------------------

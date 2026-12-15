@@ -61,6 +61,7 @@ python run_all.py           # every script, every figure and CSV (~30 s)
 | `08_stiffness_sweep.py` | 4.2 Dynamic factor vs period ratio (Figure B) | `results/stiffness_sweep.csv`, `fig08_stiffness_sweep` |
 | `09_envelope.py` | 4.3 Spanwise envelope (Figure C) | dynamic vs quasi-static moment along the span; `fig09_envelope` |
 | `10_report_numbers.py` | all | collects the numbers from 01–09 and the parameter table into `report/numbers.tex` |
+| `11_overleaf_zip.py` | all | packs `main.tex`, `numbers.tex` and the figures into `report/AE370-Project-2-overleaf.zip` |
 
 ## The report
 
@@ -77,6 +78,12 @@ cd report && latexmk -pdf main.tex      # or pdflatex main.tex twice
 
 Then reread the sentences that describe trends (which gust is critical, where the
 factor crosses 1) in case the new parameters change the story, not just the numbers.
+**Overleaf.** `run_all.py` also writes `report/AE370-Project-2-overleaf.zip`
+(`main.tex` at the top, `numbers.tex`, and the figures in `figures/`), which uploads as
+a new Overleaf project and compiles with no Python. If the numbers change after the
+group has edited the text in Overleaf, re-upload only `numbers.tex` and any changed
+figures.
+
 To quote a new number, record it in the script that computes it rather than typing it
 into `main.tex`. Red `\draftnote{...}` items in the PDF are open tasks for the group.
 
