@@ -93,123 +93,94 @@ The critical gust gradient is $H^*=\Hstar$~ft, producing a maximum incremental r
 % =============================================================================
 \section{The Premise}
 \label{sec:premise}
-% Written by the group in Overleaf; only the wing properties (Sec. 1.3.1) were
-% updated to the A320 values that the results use.
+% Written by the group in Overleaf, then trimmed to about 1.5 pages; the wing
+% properties use the A320 values that the results use.
 % =============================================================================
 
 \subsection{Motivation}
 
 Atmospheric gusts generate additional aerodynamic loads that influence the structural design of
-transport aircraft wings. Federal aviation regulation 14~CFR~\S25.341 requires the investigation of
-discrete gust gradients ranging from 30 to 350~ft to determine the critical structural loads
-\cite{cfr}. Unlike a quasi-static model, a flexible wing experiences a time-dependent response
-governed by its inertia, bending stiffness, and aerodynamic damping. When the gust duration is
-comparable to the wing's natural bending period, the dynamic response may produce larger bending
-moments than those predicted by a quasi-static analysis. This behavior is particularly relevant to
-modern high-aspect-ratio wings, where increased flexibility can significantly affect the structural
-response. This project connects concepts from aircraft structures and aeroelasticity while extending
-the tapered beam problem introduced in Lecture~19 to a time-dependent loading condition.
+transport aircraft wings, and 14~CFR~\S25.341 requires the investigation of discrete gust gradients
+from 30 to 350~ft to determine the critical structural loads \cite{cfr}. Unlike a quasi-static
+model, a flexible wing experiences a time-dependent response governed by its inertia, bending
+stiffness, and aerodynamic damping. When the gust duration is comparable to the wing's natural
+bending period, the dynamic response may produce larger bending moments than a quasi-static
+analysis predicts, which is particularly relevant to modern, more flexible high-aspect-ratio
+wings. This project connects aircraft structures and aeroelasticity while extending the tapered
+beam problem of Lecture~19 to a time-dependent loading condition.
 
 \subsection{Research Question}
 
 \begin{tcolorbox}[colback=gray!6,colframe=gray!60,boxrule=0.5pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
 Across the prescribed gust gradients of 30 to 350~ft, which gust produces the largest root bending
 moment on a flexible tapered transport aircraft wing, and how does the dynamic peak bending moment
-differ from its quasi-static prediction?
+differ from its quasi-static prediction? How does that difference depend on the ratio of gust
+duration to the first bending period?
 \end{tcolorbox}
-
-Additionally, the relationship between the dynamic amplification factor and the ratio of gust
-duration to the first bending period is investigated.
 
 \subsection{Initial Boundary Value Problem}
 
-The wing is modeled as a tapered Euler--Bernoulli cantilever beam extending from the fixed root at
-$x=0$ to the free tip at $x=L$. The unknown $w(x,t)$ represents the incremental vertical
-displacement relative to steady 1\,g flight. The chord $c(x)$, mass per unit span $m(x)$, and
-bending stiffness $EI(x)$ vary along the span.
-
-Using quasi-steady strip theory, the effective angle of attack due to the gust and vertical wing
-motion is $\alpha_{\text{eff}}=(\wg(t)-\partial w/\partial t)/V$, and the corresponding aerodynamic
-load per unit span is $q=\tfrac12\rho V^2a_0\,c(x)\,\alpha_{\text{eff}}$, where $\rho$ is the air
-density, $V$ is the flight speed, and $a_0$ is the lift curve slope. Defining the aerodynamic
-damping coefficient $c_a(x)=\tfrac12\rho V a_0\,c(x)$, the governing equation is
+The wing is modeled as a tapered Euler--Bernoulli cantilever beam from the fixed root at $x=0$ to
+the free tip at $x=L$, with chord $c(x)$, mass per unit span $m(x)$ and bending stiffness $EI(x)$.
+The unknown $w(x,t)$ is the incremental vertical displacement relative to steady 1\,g flight. With
+quasi-steady strip theory the effective angle of attack is $(\wg-\partial w/\partial t)/V$, so the
+lift per unit span gives both the gust load and an aerodynamic damping
+$c_a(x)=\tfrac12\rho V a_0\,c(x)$, where $\rho$ is the air density, $V$ the flight speed and $a_0$
+the lift curve slope. The governing equation is
 \begin{equation}
 m(x)\,\frac{\partial^2 w}{\partial t^2}+c_a(x)\,\frac{\partial w}{\partial t}
 +\frac{\partial^2}{\partial x^2}\!\left(EI(x)\,\frac{\partial^2 w}{\partial x^2}\right)
 =c_a(x)\,\wg(t).
 \label{eq:pde}
 \end{equation}
-The left-hand terms represent structural inertia, aerodynamic damping, and bending resistance; the
-right-hand side is the applied aerodynamic gust loading.
-
-\paragraph{Boundary and Initial Conditions}
-The clamped root imposes zero displacement and rotation, while the free tip imposes zero bending
-moment and shear force:
+The clamped root imposes zero displacement and rotation, and the free tip zero bending moment and
+shear force,
 \begin{equation}
 w(0,t)=\frac{\partial w}{\partial x}(0,t)=0,\qquad
 \left.EI\frac{\partial^2 w}{\partial x^2}\right|_{x=L}
-=\left.\frac{\partial}{\partial x}\!\left(EI\frac{\partial^2 w}{\partial x^2}\right)\right|_{x=L}=0.
+=\left.\frac{\partial}{\partial x}\!\left(EI\frac{\partial^2 w}{\partial x^2}\right)\right|_{x=L}=0,
 \label{eq:bc}
 \end{equation}
-The wing is initially in steady flight before encountering the gust. Since the model describes the
-incremental response, the initial conditions are $w(x,0)=0$ and $\partial w/\partial t\,(x,0)=0$.
-
-\paragraph{Gust Model}
-The prescribed vertical gust follows the one-minus-cosine profile defined in 14 CFR~\S25.341
-\cite{cfr}:
+and since the model describes the incremental response from steady flight, $w(x,0)=0$ and
+$\partial w/\partial t\,(x,0)=0$. The gust follows the one-minus-cosine profile of 14 CFR~\S25.341
+\cite{cfr},
 \begin{equation}
-\wg(t)=\begin{cases}\dfrac{\Uds}{2}\left[1-\cos\!\left(\dfrac{\pi V t}{H}\right)\right], & 0\le t\le \dfrac{2H}{V},\\[6pt]
+\wg(t)=\begin{cases}\dfrac{\Uds}{2}\left[1-\cos\!\left(\dfrac{\pi V t}{H}\right)\right], & 0\le t\le T_g=\dfrac{2H}{V},\\[6pt]
 0, & \text{otherwise},\end{cases}
+\qquad
+\Uds=\Uref F_g\left(\frac{H}{350\ \text{ft}}\right)^{1/6},
 \label{eq:gust}
 \end{equation}
-where $H$ is the gust gradient distance and $\Uds$ is the design gust velocity, given by
-\begin{equation}
-\Uds=\Uref F_g\left(\frac{H}{H_{\max}}\right)^{1/6},\qquad H_{\max}=350\ \text{ft},\qquad
-\Uref=U_{\mathrm{ref,EAS}}\sqrt{\rho_0/\rho}.
-\end{equation}
-Here, $F_g$ is the flight profile alleviation factor, $\Uref$ is the reference gust velocity
-expressed in true airspeed, converted from equivalent airspeed with the standard sea-level air
-density $\rho_0$, and $T_g=2H/V$ is the gust duration.
+where $H$ is the gust gradient, $F_g$ the flight profile alleviation factor and $\Uref$ the
+reference gust velocity, converted from equivalent to true airspeed by $\sqrt{\rho_0/\rho}$.
 
-\paragraph{Quantities of Interest}
-The primary quantity of interest is the incremental root bending moment
-$\Mroot(t)=EI(0)\,\partial^2 w/\partial x^2\,(0,t)$. For each gust gradient we compare its maximum
-with the quasi-static reference moment, obtained by neglecting inertia and damping and applying the
-maximum gust load, through the dynamic amplification factor $D$:
+The quantity of interest is the incremental root bending moment
+$\Mroot(t)=EI(0)\,\partial^2 w/\partial x^2\,(0,t)$. For each gust we compare its maximum with the
+quasi-static moment (inertia and damping neglected, maximum gust load applied) through the dynamic
+amplification factor $D$,
 \begin{equation}
 M_{\text{peak}}(H)=\max_{t\ge0}\Mroot(t),\qquad
 \Mqs(H)=\Uds\int_0^L x\,c_a(x)\dd x,\qquad
-D(H)=\frac{M_{\text{peak}}(H)}{\Mqs(H)}.
+D(H)=\frac{M_{\text{peak}}(H)}{\Mqs(H)},
 \end{equation}
-The objective is to determine the critical gust gradient
-$H^*=\operatorname*{arg\,max}_{H\in[30,350]\,\text{ft}} M_{\text{peak}}(H)$. Values of $D>1$
-indicate that the dynamic response produces a larger peak bending moment than the quasi-static
-prediction.
+and seek the critical gust $H^*=\operatorname*{arg\,max}_{H}M_{\text{peak}}(H)$; $D>1$ means the
+dynamic peak exceeds the quasi-static prediction.
 
-\subsubsection{Wing Properties}
-
-The baseline wing is the exposed wing of an Airbus A320-200, outboard of the side of body, flying at
-its design cruise speed $V_C=\parVcas$~KCAS at \parAltFt~ft. The chord and mass per unit span are
-modeled as linear functions of the spanwise coordinate, from $c_r$, $m_r$ at the root to $c_t$,
-$m_t$ at the tip, and the bending stiffness follows from a wing box sized to carry the ultimate root
-moment, whose depth and width scale with the chord, so $EI(x)=EI_r\,(c(x)/c_r)^{\parEIexp}$.
-These give a first undamped bending frequency of $f_1=\parFone$~Hz ($T_1=\Tone$~s). Over the
-certification range the gust lasts $T_g=\TgustMin$ to \TgustMax~s, that is \TgustMinRatio\ to
-\TgustMaxRatio\ first bending periods, so the gust sweep straddles resonance. The baseline
-parameters and their sources are listed in \cref{tab:params} (\cref{app:params}).
-
-
+\paragraph{Wing properties.}
+The baseline is the exposed wing of an Airbus A320-200 at its design cruise speed
+$V_C=\parVcas$~KCAS at \parAltFt~ft (\cref{tab:params}, \cref{app:params}). Chord and mass per span
+taper linearly, and $EI(x)=EI_r\,(c(x)/c_r)^{\parEIexp}$ from a wing box sized for the ultimate root
+moment, giving $f_1=\parFone$~Hz ($T_1=\Tone$~s). The gusts last \TgustMinRatio\ to
+\TgustMaxRatio\ first bending periods, so the sweep straddles resonance.
 
 \subsection{Why Numerical Methods Are Needed}
 
-Because $EI(x)$, $m(x)$ and $c(x)$ all vary along the span, even the free-vibration mode shapes of
-\eqref{eq:pde}--\eqref{eq:bc} have no closed form; only the uniform beam does. The aerodynamic
-damping $c_a(x)$ is not a combination of the mass and stiffness distributions, so the modes couple
-and modal superposition does not decouple the problem. Finally, answering the question requires the
-full time history for dozens of gust lengths and several stiffnesses, because the peak can occur
-during or after the gust. The special cases that do have exact solutions (uniform-beam frequencies,
-Lecture~19's static tapered spar and the factor of~2 under a suddenly applied load) are exactly what
-we use in \cref{sec:impl} to verify the code.
+Because $EI$, $m$ and $c$ vary along the span, even the mode shapes of
+\eqref{eq:pde}--\eqref{eq:bc} have no closed form, and the aerodynamic damping is not proportional
+to mass or stiffness, so modal superposition does not decouple the problem. The question also needs
+full time histories for dozens of gusts and several stiffnesses, because the peak can occur during
+or after the gust. The special cases with exact solutions (uniform-beam frequencies, Lecture~19's
+static spar and the factor of~2 under a step load) serve as the checks in \cref{sec:impl}.
 
 % =============================================================================
 \section{The Method}
@@ -692,16 +663,16 @@ natural next step is to couple torsion to bending.
 % Build this from the shared task log, not from memory.
 % =============================================================================
 
-\draftnote{Fill in from the task log: one row per person, their section, then a specific list of
-derivations, scripts, figures, and sections drafted and reviewed, with honest percentages. The
-rows below show the level of detail the grader asked for.}
+\draftnote{Other members: fill in your rows from the task log, with a specific list of derivations,
+scripts, figures, and sections drafted and reviewed, and honest percentages. Placeholder rows show
+the level of detail the grader asked for.}
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X r@{}}
 \toprule
 Member & Specific contributions & Share \\
 \midrule
-Person 1 & Owned Sec.~1: set the notation and parameter table, traced the A320 parameters to their sources and checked the gust values against 14~CFR~25.341, wrote \texttt{params.py} and \texttt{gust.py}; wrote the abstract and conclusions; final consistency read; reviewed Sec.~2. & 25\% \\
+Joel Kwon & Wrote the report outline and work plan, including the premise, the research question, the section-by-section plan and the fixes for the Project~1 feedback. Oversaw all parts of the project for cohesion: kept the premise, method, verification and results consistent in notation and in the question they answer, and reviewed each section. \draftnote{add any specific sections, scripts or figures} & \draftnote{\%} \\
 Person 2 & Owned Sec.~2: derived the weak form, the first-order system and the trapezoid error, stability and phase analysis; wrote \texttt{fem.py} (assembly, Gauss quadrature) and \texttt{01\_eigs\_stability.py}; made \cref{fig:stability}; wrote \cref{alg:trap}; reviewed Sec.~3. & 25\% \\
 Person 3 & Owned Sec.~3: wrote \texttt{march.py} and \texttt{loads.py} (root reaction); wrote scripts 02--06 and the CI tests; derived the manufactured forcing; chose $n$ and $\Delta t$; made \cref{fig:mms,fig:static,fig:resolution}; reviewed Sec.~4. & 25\% \\
 Person 4 & Owned Sec.~4: wrote \texttt{response.py} and scripts 07--09 and \texttt{run\_all.py}; ran the gust, stiffness and spanwise studies and the extension; made \cref{fig:sweep,fig:stiff,fig:envelope}; set up the repository and CI; reviewed Sec.~1. & 25\% \\
