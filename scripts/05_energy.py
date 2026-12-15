@@ -12,6 +12,7 @@ from wingust.checks import energy_budget, free_energy_drift
 from wingust.gust import FT, one_minus_cos
 from wingust.params import BASELINE as WING
 from wingust.plotting import plt, savefig
+from wingust.report import ReportNumbers, sci_tex
 
 t_a, rel = free_energy_drift(n=16, dt=0.05, n_steps=2000)
 print(f"(a) free, undamped, dt = 0.05: max |E - E0|/E0 = {np.abs(rel).max():.2e} over 2000 steps")
@@ -23,6 +24,12 @@ t_b, E, W, D, res = energy_budget(mod, wg, 3.0, dt)
 print(f"(b) wing, n = {n}, dt = {dt}, H = 200 ft: gust work {W[-1]:.4e} J, "
       f"dissipated {D[-1]:.4e} J, final E {E[-1]:.3e} J")
 print(f"    max |E - E0 - (W - D)| / max E = {np.abs(res).max() / E.max():.2e}")
+
+nums = ReportNumbers("05")
+nums["energyDrift"] = sci_tex(np.abs(rel).max())
+nums["energyBudget"] = sci_tex(np.abs(res).max() / E.max())
+nums["energyGustWork"] = f"{W[-1] / 1e3:.1f}"
+nums.save()
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
 axes[0].plot(t_a, rel, color="#1f77b4")

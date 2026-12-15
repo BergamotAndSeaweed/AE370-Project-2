@@ -1,0 +1,683 @@
+% AE 370 Group Project 2 report: gust loads on a flexible tapered wing.
+%
+% Build:  cd report && latexmk -pdf main.tex      (or pdflatex main.tex twice)
+%
+% Every number that comes from a computation is a macro defined in numbers.tex,
+% which scripts/10_report_numbers.py GENERATES from the results of scripts 01-09.
+% After changing wingust/params.py: `python run_all.py`, then recompile.
+% Do not type result numbers into this file; add them to the script that
+% computes them (wingust/report.py explains how).
+%
+% Red [bracketed] \draftnote{...} items are open tasks for the group. Delete each
+% one as you resolve it; \draftfalse below hides any that remain.
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\sisetup{group-separator={,}}
+
+\input{numbers.tex}
+
+% ---- draft notes -------------------------------------------------------------
+\newif\ifdraft
+\drafttrue
+\ifdraft
+  \newcommand{\draftnote}[1]{\textcolor{red!70!black}{\sffamily\small[#1]}}
+\else
+  \newcommand{\draftnote}[1]{}
+\fi
+
+% ---- notation (one place, matches the notation sheet) -----------------------
+\newcommand{\Mroot}{M_{\mathrm{root}}}
+\newcommand{\Mqs}{M_{\mathrm{qs}}}
+\newcommand{\Uds}{U_{ds}}
+\newcommand{\Uref}{U_{\mathrm{ref}}}
+\newcommand{\wg}{w_g}
+\newcommand{\vect}[1]{\bm{\mathrm{#1}}}
+\newcommand{\U}{\vect{U}}
+\newcommand{\Y}{\vect{Y}}
+\newcommand{\z}{\vect{z}}
+\newcommand{\Mm}{\vect{M}}
+\newcommand{\Cm}{\vect{C}}
+\newcommand{\Km}{\vect{K}}
+\newcommand{\Fv}{\vect{F}}
+\newcommand{\Am}{\vect{A}}
+\newcommand{\Sm}{\vect{S}}
+\newcommand{\gv}{\vect{g}}
+\newcommand{\fv}{\vect{f}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\repo}{\url{https://github.com/BergamotAndSeaweed/AE370-Project-2}}
+
+\title{\textbf{How Much Does Flexibility Raise a Wing's Gust Load?}\\[4pt]
+\large Dynamic root bending moment of a tapered wing in FAA ``$1-\cos$'' gusts\\
+\large by cubic Hermite finite elements and the trapezoid method}
+\author{AE 370 Group Project 2\\[2pt]
+\draftnote{Names: Person 1, Person 2, Person 3, Person 4}}
+\date{Fall 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Transport wings must be checked against a family of discrete ``$1-\cos$'' gusts, and a flexible
+wing can overshoot the load a quasi-static analysis predicts. We model a tapered transport wing as
+a cantilevered Euler--Bernoulli beam with quasi-steady strip-theory aerodynamics, discretize it in
+space with cubic Hermite finite elements, and march it in time with the trapezoid method, which is
+unconditionally stable for the stiff semi-discrete system and adds no numerical damping. After
+verifying fourth-order spatial and second-order temporal convergence and four independent physical
+checks, we sweep the certification gust lengths. For the baseline wing ($f_1=\fOne$~Hz) the
+critical gust has $H^*=\Hstar$~ft and gives a peak incremental root bending moment of
+\Mstar~MN\,m, \DFstar\ times its quasi-static value. Flexibility raises the root load when the gust
+lasts longer than about \HDFoneRatio\ first bending periods and relieves it for shorter gusts; the
+largest amplification, \DFmax, occurs near \DFmaxRatio\ periods. Stiffer wings have less
+aerodynamic damping and amplify more (up to \DFstiff), and the amplification grows toward the tip,
+reaching \envDFThreeQuarterStar\ at three-quarter span.
+\end{abstract}
+
+% =============================================================================
+\section{The Premise}
+\label{sec:premise}
+% Person 1 owns this section. Keep it to 1.5 pages of paragraphs.
+% =============================================================================
+
+\paragraph{Motivation.}
+Gust loads size much of a transport wing's structure. The certification rule, 14~CFR~25.341(a),
+does not prescribe a single gust; it requires the designer to search a family of discrete
+``$1-\cos$'' gusts of gradient $H$ between 30 and 350~ft and design for the worst one. A rigid wing
+would simply see the largest load from the longest, strongest gust. A flexible wing does not respond
+instantly: if the gust lasts about as long as the wing's first bending period, the wing overshoots
+and the dynamic root moment can exceed the quasi-static estimate, while aerodynamic damping works
+against that overshoot. The question is becoming more pressing, because higher aspect ratio composite
+wings have lower bending frequencies, which moves their natural period into the range of
+certification gust durations. We chose this problem because it joins our structures and
+aeroelasticity coursework and extends the tapered spar of Lecture~19 from statics to dynamics.
+\draftnote{Person 1: rewrite this paragraph in your own words; add one sentence on why the group cares.}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!60,boxrule=0.5pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\textbf{Question.} Across the certification gust lengths $H=30$ to $350$~ft, which gust produces the
+largest root bending moment on a flexible tapered wing, and by what factor does the dynamic peak
+differ from the quasi-static one? \emph{Sub-question:} how does that factor depend on the ratio of
+gust duration to the wing's first bending period?
+\end{tcolorbox}
+
+\paragraph{The initial boundary value problem.}
+We model one wing as a cantilevered Euler--Bernoulli beam along the span $0\le x\le L$, clamped at
+the root (the fuselage is held fixed) and free at the tip. The unknown is the incremental vertical
+deflection $w(x,t)$, positive up. Quasi-steady strip theory gives a lift per unit span
+$\tfrac12\rho V^2 c(x)\,a_0\,\alpha$ with angle of attack $\alpha=(\wg(t)-\partial_t w)/V$, so
+\begin{equation}
+m(x)\,\frac{\partial^2 w}{\partial t^2}+c_a(x)\,\frac{\partial w}{\partial t}
++\frac{\partial^2}{\partial x^2}\!\left(EI(x)\,\frac{\partial^2 w}{\partial x^2}\right)
+=c_a(x)\,\wg(t),\qquad c_a(x)=\tfrac12\rho V a_0\,c(x),
+\label{eq:pde}
+\end{equation}
+where $m$ is the mass per unit span, $EI$ the bending stiffness, $c$ the chord, $\rho$ the air
+density, $V$ the true airspeed and $a_0$ the lift-curve slope. The aerodynamics appear twice: as the
+gust forcing on the right and as a distributed aerodynamic damping $c_a\,\partial_t w$ on the left.
+The boundary conditions are those of Lecture~19,
+\begin{equation}
+w(0,t)=0,\qquad \frac{\partial w}{\partial x}(0,t)=0,\qquad
+\left.EI\frac{\partial^2 w}{\partial x^2}\right|_{x=L}=0,\qquad
+\left.\frac{\partial}{\partial x}\!\left(EI\frac{\partial^2 w}{\partial x^2}\right)\right|_{x=L}=0,
+\label{eq:bc}
+\end{equation}
+and, since steady 1\,g flight is the reference state, the initial conditions are
+$w(x,0)=0$ and $\partial_t w(x,0)=0$. The gust enters at $t=0$:
+\begin{equation}
+\wg(t)=\begin{cases}\dfrac{\Uds}{2}\left[1-\cos\!\left(\dfrac{\pi V t}{H}\right)\right], & 0\le t\le T_g=\dfrac{2H}{V},\\[6pt]
+0, & t>T_g,\end{cases}
+\qquad
+\Uds=\Uref\,F_g\left(\frac{H}{350\ \text{ft}}\right)^{1/6}.
+\label{eq:gust}
+\end{equation}
+The output of interest is the incremental root bending moment
+$\Mroot(t)=EI(0)\,\partial_x^2 w(0,t)$, its peak over time, and the quasi-static reference
+$\Mqs=\int_0^L c_a(x)\,\Uds\,x\dd x$, the root moment of the static response to the peak gust load
+(no inertia, no damping; the cantilever is statically determinate, so $\Mqs$ does not depend on
+$EI$). Their ratio is the \emph{dynamic factor} $\mathrm{DF}=\max_t \Mroot(t)/\Mqs$.
+
+\Cref{tab:params} lists the baseline wing. The chord, mass and stiffness all taper linearly, and
+$EI(0)$ is scaled so the first bending frequency is $f_1=\parFone$~Hz ($T_1=\Tone$~s). Over the
+certification range the gust lasts $T_g=\TgustMin$ to \TgustMax~s, that is
+\TgustMinRatio\ to \TgustMaxRatio\ first bending periods, so the sweep straddles resonance, which is
+what makes the question interesting.
+
+\begin{table}[h]
+\centering\small
+\caption{Baseline wing and flight condition (\texttt{wingust/params.py}).
+\draftnote{Person 1: values are drafts from the outline; finalize and cite sources. Every number
+here and in the text regenerates from params.py.}}
+\label{tab:params}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Quantity & Symbol & Value \\
+\midrule
+Semi-span & $L$ & \parL~m \\
+Chord, root to tip (linear) & $c(x)$ & \parChordRoot\ $\to$ \parChordTip~m \\
+Mass per span, root to tip (linear) & $m(x)$ & \parMassRoot\ $\to$ \parMassTip~kg/m \\
+Bending stiffness (linear taper) & $EI(x)$ & $\parEIroot$~MN\,m$^2$ at root, $\times\,\parEItip$ at tip \\
+First bending frequency (sets $EI(0)$) & $f_1$ & \parFone~Hz \\
+Lift-curve slope (strip theory) & $a_0$ & $\parAzero$~rad$^{-1}$ \\
+Altitude, air density (ISA) & $h$, $\rho$ & \parAltFt~ft, \parRho~kg/m$^3$ \\
+True airspeed & $V$ & \parV~m/s \\
+Aerodynamic damping, root to tip & $c_a(x)$ & \parCaRoot\ $\to$ \parCaTip~N\,s/m$^2$ \\
+Reference gust velocity (25.341(a)(5)) & $\Uref$ & \parUrefEASft~ft/s EAS $=$ \parUrefTAS~m/s TAS \\
+Flight profile alleviation factor & $F_g$ & \parFg\ (conservative) \\
+Gust gradient & $H$ & 30 to 350~ft \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Why numerical methods are needed.}
+Because $EI(x)$, $m(x)$ and $c(x)$ all vary along the span, even the free-vibration mode shapes of
+\eqref{eq:pde}--\eqref{eq:bc} have no closed form; only the uniform beam does. The aerodynamic
+damping $c_a(x)$ is not a combination of the mass and stiffness distributions, so the modes couple
+and modal superposition does not decouple the problem. Finally, answering the question requires the
+full time history for dozens of gust lengths and several stiffnesses, because the peak can occur
+during or after the gust. The special cases that do have exact solutions (uniform-beam frequencies,
+Lecture~19's static tapered spar and the factor of~2 under a suddenly applied load) are exactly what
+we use in \cref{sec:impl} to verify the code.
+
+% =============================================================================
+\section{The Method}
+\label{sec:method}
+% Person 2 owns this section.
+% =============================================================================
+
+We use the method of lines: cubic Hermite finite elements in space (Lectures 18--19) reduce
+\eqref{eq:pde} to a system of ODEs, which the trapezoid method (Lectures 10--13) advances in time.
+
+\subsection{Spatial discretization}
+
+Multiplying \eqref{eq:pde} by a test function $v$ with $v(0)=v'(0)=0$ and integrating the stiffness
+term by parts twice (Lecture~19) leaves boundary terms that vanish by the free-tip conditions, which
+are therefore natural. The weak form is: find $w(\cdot,t)\in\mathcal V$ such that
+\begin{equation}
+\int_0^L m\,\ddot w\,v\dd x+\int_0^L c_a\,\dot w\,v\dd x+\int_0^L EI\,w''v''\dd x
+=\wg(t)\int_0^L c_a\,v\dd x\qquad\forall v\in\mathcal V .
+\label{eq:weak}
+\end{equation}
+We divide the span into $n$ elements of length $h=L/n$ and use the cubic Hermite basis
+$\{\phi_k,\psi_k\}$, whose coefficients are the nodal deflection $w_k$ and slope $\theta_k$. The
+clamped root removes $w_0$ and $\theta_0$, leaving $2n$ unknowns
+$\U(t)=(w_1,\theta_1,\dots,w_n,\theta_n)^{\mathsf T}$. Substituting $w=\sum_j U_j b_j(x)$ and
+$v=b_i$ into \eqref{eq:weak} gives
+\begin{equation}
+\Mm\ddot\U+\Cm\dot\U+\Km\U=\Fv\,\wg(t),\qquad
+\begin{aligned}
+M_{ij}&=\textstyle\int_0^L m\,b_ib_j\dd x, & C_{ij}&=\textstyle\int_0^L c_a\,b_ib_j\dd x,\\
+K_{ij}&=\textstyle\int_0^L EI\,b_i''b_j''\dd x, & F_i&=\textstyle\int_0^L c_a\,b_i\dd x.
+\end{aligned}
+\label{eq:semi}
+\end{equation}
+$\Km$ is Lecture~19's stiffness matrix, and $\Mm$ and $\Cm$ are the consistent mass and aerodynamic
+damping matrices of the same form. Since $EI$, $m$ and $c_a$ vary inside each element, every entry
+is computed with 4-point Gauss--Legendre quadrature, which is exact for these cubic products with
+linear coefficients. All four matrices are banded with half-bandwidth 3.
+
+The trapezoid method is written for a first-order system, so we introduce the velocity
+$\Y=\dot\U$ and the state $\z=(\U,\Y)\in\mathbb R^{4n}$. Equation \eqref{eq:semi} becomes
+\begin{equation}
+\begin{aligned}
+\dot\z=\fv(\z,t)&=
+\begin{bmatrix}\Y\\ \Mm^{-1}\big(\Fv\,\wg(t)-\Cm\Y-\Km\U\big)\end{bmatrix}\\
+&=\underbrace{\begin{bmatrix}\vect 0&\vect I\\-\Mm^{-1}\Km&-\Mm^{-1}\Cm\end{bmatrix}}_{\Am}\z
++\underbrace{\begin{bmatrix}\vect 0\\ \Mm^{-1}\Fv\,\wg(t)\end{bmatrix}}_{\gv(t)},
+\qquad \z(0)=\vect 0 .
+\end{aligned}
+\label{eq:firstorder}
+\end{equation}
+This $\fv$ is the function in every update formula below.
+
+\subsection{Choosing the time integrator}
+
+\paragraph{Eigenvalues and stiffness.}
+Without damping, $\Am$ has eigenvalues $\lambda=\pm i\omega_j$, where $\omega_j^2$ solves
+$\Km\bm\varphi=\omega^2\Mm\bm\varphi$. The lowest, $\omega_1=\omegaOne$~rad/s, is physical. The
+highest is a spatial-discretization artifact: $\Km$ carries $1/h^3$ and $\Mm$ carries $h$, so
+$\omega_{\max}\propto 1/h^2$ and the stiffness ratio $\omega_{\max}/\omega_1$ grows like $n^2$. It is
+\stiffRatio\ at $n=\parN$ and \stiffRatioSixtyFour\ at $n=64$ (\texttt{01\_eigs\_stability.py}).
+With aerodynamic damping every eigenvalue moves into the left half-plane
+($\max\operatorname{Re}\lambda=\maxRealLambda$~s$^{-1}$); the first mode is heavily damped
+($\zeta_1=\zetaOneDamped$) but the higher modes are not ($\zeta_2=\zetaTwoDamped$,
+$\zeta_3=\zetaThreeDamped$), so the semi-discrete system is a stiff, lightly damped oscillator
+(Lecture~13).
+
+\paragraph{Explicit option.}
+RK4's stability region reaches the imaginary axis only for $|\Delta t\,\lambda|\le2\sqrt2$, so it
+needs $\Delta t\le 2\sqrt2/\omega_{\max}\approx\dtRKfour~\mu$s at $n=\parN$, a limit that shrinks
+like $h^2$ under refinement. Accuracy alone needs a step about \dtRatioRKfour\ times larger
+(\cref{sec:resolution}), so an explicit method would spend almost all of its steps resolving modes
+the gust barely excites.
+
+\paragraph{Trapezoid method.}
+The trapezoid method (AM1) is stable on exactly the closed left half-plane (Lecture~12), so it is
+stable for every $\Delta t$. On the imaginary axis its amplification factor has modulus one,
+so an undamped mode keeps its amplitude exactly: only the aerodynamic damping, not numerical
+damping, reduces the response. That is the right behavior for a vibration problem, and it
+contrasts with Project~1, where RK4 slightly damped the orbits. The honest drawback is that
+$R(w)\to-1$ as $|w|\to\infty$, so the stiff high modes are not damped either (backward Euler would
+damp them, but it would also damp the physical modes and is only first order). This is acceptable
+because the gust is smooth and starts from rest, so those modes are hardly excited;
+\cref{sec:resolution} checks it.
+\Cref{fig:stability} shows $\Delta t\,\lambda_j$ for every eigenvalue of the damped wing at
+$n=\parN$, against both stability regions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig01_stability}
+\caption{Scaled eigenvalues $\Delta t\,\lambda_j$ of the damped wing ($n=\parN$) against the
+stability regions (shaded). Left: RK4 at its largest stable step, \dtRKfour~$\mu$s. Right: the
+trapezoid method at the chosen $\Delta t=\parDtMs$~ms, \dtRatioRKfour\ times larger; every
+$\Delta t\,\lambda_j$ lies in the left half-plane, where the method is stable.}
+\label{fig:stability}
+\end{figure}
+
+\paragraph{Cost.}
+The problem is linear and $\Delta t$ is fixed, so each implicit step is one linear solve with a
+matrix that never changes. We LU-factor it once (\texttt{scipy.sparse.linalg.splu}), after which each
+step costs $O(n)$ for the banded forward and back substitution: the same order as an explicit step,
+with no step-size limit from the high modes.
+
+\subsection{Derivation, error and stability}
+
+\paragraph{Update formula.}
+Integrating \eqref{eq:firstorder} over one step (Lecture~10) gives the exact relation
+\[
+\z(t_{k+1})=\z(t_k)+\int_{t_k}^{t_{k+1}}\fv(\z(s),s)\dd s .
+\]
+Replacing the integral by the trapezoid quadrature rule gives the method
+\begin{equation}
+\z_{k+1}=\z_k+\frac{\Delta t}{2}\Big(\fv(\z_k,t_k)+\fv(\z_{k+1},t_{k+1})\Big),
+\label{eq:trap}
+\end{equation}
+which, because $\fv$ is linear in $\z$, is the linear system
+\begin{equation}
+\Big(\vect I-\tfrac{\Delta t}{2}\Am\Big)\z_{k+1}=\Big(\vect I+\tfrac{\Delta t}{2}\Am\Big)\z_k
++\tfrac{\Delta t}{2}\big(\gv(t_k)+\gv(t_{k+1})\big).
+\label{eq:traplin}
+\end{equation}
+
+\paragraph{Truncation error.}
+Substituting the exact solution into \eqref{eq:trap} and Taylor-expanding about $t_k$ (Lecture~11),
+\begin{align*}
+\tau_k&=\frac{\z(t_{k+1})-\z(t_k)}{\Delta t}-\frac12\Big(\dot\z(t_k)+\dot\z(t_{k+1})\Big)\\
+&=\Big(\dot\z+\tfrac{\Delta t}{2}\ddot\z+\tfrac{\Delta t^2}{6}\dddot\z\Big)
+-\Big(\dot\z+\tfrac{\Delta t}{2}\ddot\z+\tfrac{\Delta t^2}{4}\dddot\z\Big)+O(\Delta t^3)
+=-\frac{\Delta t^2}{12}\dddot\z(t_k)+O(\Delta t^3),
+\end{align*}
+so the method is consistent of order two, and since it is zero-stable the global error is
+$O(\Delta t^2)$.
+
+\paragraph{Absolute stability.}
+On the test problem $\dot z=\lambda z$, \eqref{eq:traplin} gives $z_{k+1}=R(w)\,z_k$ with $w=\Delta t\,\lambda$ and
+\begin{equation}
+R(w)=\frac{1+w/2}{1-w/2},\qquad
+|R(w)|\le1\iff|w+2|\le|w-2|\iff\operatorname{Re}w\le0 .
+\end{equation}
+For an undamped mode $w=iy$ is purely imaginary, and $|R(iy)|=|1+iy/2|/|1-iy/2|=1$ because the
+numerator and denominator are complex conjugates.
+
+\paragraph{Phase error.}
+For an undamped mode, one step rotates the solution by
+\[
+\arg R(i\omega\Delta t)=2\arctan(\omega\Delta t/2)=\omega\Delta t-\frac{(\omega\Delta t)^3}{12}+\dots
+\]
+instead of $\omega\Delta t$. The numerical frequency is
+therefore too low by the relative amount $(\omega\Delta t)^2/12$, and the period too long by the
+same amount. With 200 steps per period this is $\periodErrTheory$, which \cref{sec:validation}
+confirms to three digits. The amplitude is exact; the trapezoid method's only temporal error on a
+vibration mode is phase.
+
+\paragraph{Spatial error and the root moment.}
+Hermite cubics converge at $O(h^4)$ in $w$ and $O(h^2)$ in the curvature (Lecture~19), so the root
+moment from the curvature, $EI(0)\,w''(0)$, converges only at second order. We therefore also
+recover the root moment from equilibrium. Taking the test function $v=\psi_0$ (unit root rotation)
+in \eqref{eq:weak} \emph{without} the root constraint leaves the boundary term $EI\,w''(0)\,v'(0)$, so
+\begin{equation}
+\Mroot(t)=\wg(t)\,F^{\text{full}}_{\theta_0}-\Km^{\text{full}}_{\theta_0,:}\U-\Cm^{\text{full}}_{\theta_0,:}\Y
+-\Mm^{\text{full}}_{\theta_0,:}\ddot\U ,
+\label{eq:reaction}
+\end{equation}
+where the subscript $\theta_0$ denotes the removed root-rotation row of the full matrices and
+$\ddot\U=\Mm^{-1}(\Fv\wg-\Cm\Y-\Km\U)$. This is the moment the root must supply to hold the
+discrete wing in equilibrium; \cref{sec:impl} shows it converges at fourth order, and it is the
+recovery we use. Bending moments elsewhere on the span are obtained the same way, by integrating the
+net load outboard of each station.
+
+\paragraph{Implementation form.}
+Writing \eqref{eq:trap} in its two block rows and substituting the first into the second eliminates
+$\U_{k+1}$:
+\begin{equation}
+\begin{aligned}
+\Sm\,\Y_{k+1}&=\Big(\Mm-\tfrac{\Delta t}{2}\Cm-\tfrac{\Delta t^2}{4}\Km\Big)\Y_k-\Delta t\,\Km\U_k
++\tfrac{\Delta t}{2}\Fv\big(\wg(t_k)+\wg(t_{k+1})\big),\\
+\U_{k+1}&=\U_k+\tfrac{\Delta t}{2}\big(\Y_k+\Y_{k+1}\big),
+\end{aligned}
+\label{eq:impl}
+\end{equation}
+with $\Sm=\Mm+\tfrac{\Delta t}{2}\Cm+\tfrac{\Delta t^2}{4}\Km$. This is algebraically the same step as
+\eqref{eq:traplin}, but the matrix is $2n\times2n$, symmetric positive definite and banded, and
+$\Mm^{-1}$ is never formed. Structural engineers know this form as Newmark's average-acceleration
+method; here it follows directly from the trapezoid rule.
+
+\subsection{Algorithm}
+
+\Cref{alg:trap} advances the solution from $t_k$ to $t_{k+1}$; every symbol is defined in
+\cref{sec:premise} or \eqref{eq:semi}--\eqref{eq:impl}.
+
+\begin{algorithm}[h]
+\caption{Trapezoid step for the gust response (\texttt{wingust/march.py}, \texttt{loads.py})}
+\label{alg:trap}
+\begin{algorithmic}[1]
+\Require wing data $m(x)$, $EI(x)$, $c_a(x)$, $L$; gust $H$, $\Uds$, $V$; $n$ elements; step $\Delta t$
+\State \textbf{Once:} assemble $\Mm,\Cm,\Km,\Fv$ by Gauss quadrature \eqref{eq:semi}, keeping the root rows
+\State \textbf{Once:} form $\Sm=\Mm+\tfrac{\Delta t}{2}\Cm+\tfrac{\Delta t^2}{4}\Km$ and LU-factor it
+\State Set $\U_0=\Y_0=\vect0$ \Comment{$w(x,0)=\partial_t w(x,0)=0$}
+\For{$k=0,1,\dots$ until $t_k\ge T_g+2T_1$}
+  \State Evaluate the gust $\wg(t_k)$ and $\wg(t_{k+1})$ from \eqref{eq:gust}
+  \State $\vect r\gets(\Mm-\tfrac{\Delta t}{2}\Cm-\tfrac{\Delta t^2}{4}\Km)\Y_k-\Delta t\,\Km\U_k+\tfrac{\Delta t}{2}\Fv(\wg(t_k)+\wg(t_{k+1}))$
+  \State Solve $\Sm\Y_{k+1}=\vect r$ with the stored factors \Comment{$O(n)$}
+  \State $\U_{k+1}\gets\U_k+\tfrac{\Delta t}{2}(\Y_k+\Y_{k+1})$ \Comment{$\z_{k+1}=(\U_{k+1},\Y_{k+1})$}
+  \State $\Mroot(t_{k+1})\gets$ root reaction \eqref{eq:reaction}; update the running maximum
+\EndFor
+\State \Return $\max_k\Mroot(t_k)$ and $\mathrm{DF}=\max_k\Mroot(t_k)/\Mqs$
+\end{algorithmic}
+\end{algorithm}
+
+% =============================================================================
+\section{Correct Implementation}
+\label{sec:impl}
+% Person 3 owns this section.
+% =============================================================================
+
+The method is implemented from scratch in the package \texttt{wingust}. No library time integrator
+(such as \texttt{solve\_ivp}) or method-of-lines package is used; the only library calls in the
+time march are \texttt{splu} and its solve, for the linear system \eqref{eq:impl}. We show
+convergence at the expected rates in space and in time against an exact solution
+(\cref{sec:mms}), then that the code solves the right equations through independent physical checks
+(\cref{sec:validation}), and finally choose $n$ and $\Delta t$ for the real wing
+(\cref{sec:resolution}).
+
+\subsection{Convergence rates with a manufactured solution}
+\label{sec:mms}
+
+To test the rates we need an exact solution of a problem as hard as ours, with $EI$, $m$ and $c_a$
+all varying in $x$. We choose
+\begin{equation}
+w_m(x,t)=\left(\frac xL\right)^{2}\left(6-4\frac xL+\frac{x^2}{L^2}\right)\sin(\Omega t),
+\end{equation}
+the uniform-load cantilever shape, which satisfies all four boundary conditions \eqref{eq:bc}
+for any $EI(x)$ (its $w''$ and $w'''$ vanish at the tip). We compute the forcing
+$m\,\partial_t^2w_m+c_a\partial_tw_m+(EI\,w_m'')''$ symbolically with \texttt{sympy}, add it to the
+load vector, march, and compare with $w_m$ at $t=1$ (\texttt{04\_mms\_convergence.py}).
+\Cref{fig:mms} answers whether each part of the discretization converges at its predicted rate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig04_mms_convergence}
+\caption{Manufactured-solution errors at $t=1$. Left: refining $n$ at $\Delta t=10^{-5}$.
+Right: refining $\Delta t$ at $n=64$.}
+\label{fig:mms}
+\end{figure}
+
+In space the deflection converges with slopes \mmsSpaceW\ (expected 4), the curvature root moment
+with \mmsSpaceCurv\ (expected 2) and the reaction root moment \eqref{eq:reaction} with
+\mmsSpaceReac, two orders faster than the curvature. In time all three converge with slopes
+\mmsTimeW, \mmsTimeCurv\ and \mmsTimeReac\ (expected 2). Because these errors are measured against
+an exact solution, the observed rates confirm both the order of the method and the consistency of
+the assembly and marcher with \eqref{eq:pde}.
+
+\subsection{Validation against independent physics}
+\label{sec:validation}
+
+A manufactured solution cannot catch a wrong equation, because the forcing is derived from the
+same (possibly wrong) operator. \Cref{tab:validation} therefore compares the code with four results
+we know independently.
+
+\begin{table}[h]
+\centering\small
+\caption{Independent checks (scripts \texttt{02}, \texttt{03}, \texttt{05}; fast versions run in CI on every push).}
+\label{tab:validation}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Check & Expected & Computed \\
+\midrule
+Uniform cantilever frequencies, $n=16$ & $\omega_j=(\beta_jL)^2\sqrt{EI/(mL^4)}$, $\beta_jL=1.8751,\,4.6941,\,7.8548$ &
+relative errors $\modalErrOne$, $\modalErrTwo$, $\modalErrThree$; rate \modalRate \\
+Mode-1 free vibration, 200 steps per period & period error $(\omega\Delta t)^2/12=\periodErrTheory$ & $\periodErr$ \\
+Lecture~19 spar ($EI=1-x/2$, $q=1$, $L=1$), static tip & $5/6-\ln2=0.1401861528$ & error $\spartipErrSixteen$ at $n=16$, rate \spartipRate \\
+Same spar, load ramped slowly through the marcher & $5/6-\ln2$ & error $\sparRampErr$ \\
+Step load, uniform undamped beam & tip between 0 and $2\times$ static & $\stepMin$ to $\stepMax$ \\
+Energy, $c_a=0$, no load, $\Delta t\,\omega_{\max}\gg1$ & $E=\tfrac12\Y^{\mathsf T}\Mm\Y+\tfrac12\U^{\mathsf T}\Km\U$ constant & drift $\energyDrift$ over 2000 steps \\
+Energy budget, wing in a gust & $E_k-E_0=W_k-D_k$ & residual $\energyBudget$ of $\max E$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The frequency check tests $\Mm$ and $\Km$ together, and the free-vibration period tests the marcher:
+its error matches the trapezoid phase error of \cref{sec:method} to three digits. The static spar
+tests $\Km$ and $\Fv$ against Lecture~19's exact tapered-beam answer, both from a direct solve and
+after a slow ramp through the time march. The step-load test is the closest independent check of
+the quantity in our question, a dynamic factor: \cref{fig:static} shows the expected oscillation
+between zero and twice the static deflection, with the small excess of \stepMax\ coming from the
+higher modes that a step also excites. Finally, the trapezoid method conserves the discrete energy
+of an undamped, unforced system exactly for any $\Delta t$, and with the gust and the aerodynamic
+damping the change in energy equals the gust work minus the dissipated energy to round-off.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{fig02_static_step}
+\caption{(a) Lecture~19's spar under a slowly ramped load settles on the exact tip deflection
+$5/6-\ln2$. (b) A suddenly applied load on an undamped uniform beam drives the tip between 0 and
+twice its static value.}
+\label{fig:static}
+\end{figure}
+
+\subsection{Choosing \texorpdfstring{$n$}{n} and \texorpdfstring{$\Delta t$}{dt}}
+\label{sec:resolution}
+
+We choose the resolution on the real wing at two gusts: the shortest, $H=30$~ft
+($T_g=\TgustMin$~s, the hardest to resolve in time), and $H=\Hres$~ft, near the gust with the largest
+dynamic factor. The criterion is that the peak root moment changes by less than 0.5\% under further
+refinement (\texttt{06\_resolution.py}). \Cref{fig:resolution} shows that change as $n$ and
+$\Delta t$ are refined.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig06_resolution}
+\caption{Relative change in the peak root moment under refinement, at the shortest gust and at
+the gust with the largest dynamic factor; the dotted line is the 0.5\% criterion. Left: space, both
+root-moment recoveries. Right: time, at $n=\nChosen$.}
+\label{fig:resolution}
+\end{figure}
+
+In space, the reaction recovery meets the criterion from $n=\nReac$ on, while the curvature recovery
+needs $n=\nCurv$; from $n=16$ to $32$ at the shortest gust the peak changes by $\spaceChangeReac$ and
+$\spaceChangeCurv$ respectively. We use the reaction recovery with $n=\nChosen$, which also resolves
+the spanwise moment of \cref{sec:span}. In time, the peak meets the criterion at
+$\Delta t=T_1/\kPeak$. As the check on the undamped high modes from \cref{sec:method}, we also
+compared the whole $\Mroot(t)$ history at $\Delta t$ and $\Delta t/4$: at $T_1/\kPeak$ it still
+changed by \histChangePeakK\% at the shortest gust, so we halved the step. At $T_1/\kChosen$ the
+change is \histChangeFinal\%, smaller by a factor \histChangeFactor\ for a step twice as small,
+which is the $O(\Delta t^2)$ truncation error and not ringing of the high modes (ringing would not
+shrink with $\Delta t$). \textbf{All results use $n=\nChosen$ elements and
+$\Delta t=T_1/\kChosen=\dtChosen$~s}, about \stepsPerShortGust\ steps across the shortest gust.
+
+% =============================================================================
+\section{Results}
+\label{sec:results}
+% Person 4 owns this section. Every figure: lead-in sentence before, number after.
+% =============================================================================
+
+\subsection{The critical gust}
+
+To find the critical gust we ran the baseline wing through \nGusts\ gusts evenly spaced from
+$H=30$ to 350~ft and recorded the peak incremental root moment of each, together with its
+quasi-static value (\texttt{07\_gust\_sweep.py}). \Cref{fig:sweep} compares the two across the
+certification range; the top axis gives each gust's duration in first bending periods.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig07_gust_sweep}
+\caption{Peak incremental root bending moment of the baseline wing against gust gradient:
+dynamic (flexible wing) and quasi-static. The dot marks the critical gust $H^*$.}
+\label{fig:sweep}
+\end{figure}
+
+The critical gust is $H^*=\Hstar$~ft, which lasts $T_g=\TgStar$~s or \TgStarRatio\ first bending
+periods. It produces a peak root moment of \Mstar~MN\,m, \DFstar\ times its own quasi-static value
+of \MqsAtHstar~MN\,m and \MstarOverQsMax\% above the largest quasi-static value in the range
+(\MqsMax~MN\,m at $H=\HqsMax$~ft). The quasi-static analysis would therefore choose the wrong gust
+and under-predict the design load. Two effects set $H^*$. The dynamic overshoot is largest when the
+gust lasts somewhat longer than one period ($\mathrm{DF}=\DFmax$ at $H=\HDFmax$~ft,
+\DFmaxRatio\ periods), but the gust strength $\Uds\propto H^{1/6}$ keeps growing with $H$, so their
+product peaks at a longer gust. Short gusts are the opposite case: at $H=30$~ft the gust is over
+before the wing can respond, and the dynamic moment is only \DFshort\ of the quasi-static one.
+Flexibility raises the root load for every gust with $H\ge\HDFone$~ft
+($T_g\gtrsim\HDFoneRatio\,T_1$) and relieves it below that.
+
+\subsection{What controls the dynamic factor}
+
+The dynamic factor should depend mainly on how long the gust lasts compared with the wing's first
+period, so we repeated the sweep with the stiffness scaled by $\EIscaleMin$ to $\EIscaleMax$
+($f_1=\fOneMin$ to \fOneMax~Hz; \texttt{08\_stiffness\_sweep.py}). \Cref{fig:stiff} plots the
+dynamic factor against that period ratio for each wing; if the period ratio were the whole story,
+the curves would collapse.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig08_stiffness_sweep}
+\caption{Dynamic factor against gust duration in first bending periods, for five stiffnesses.
+$\zeta_1$ is the first-mode aerodynamic damping ratio from the damped eigenvalue.}
+\label{fig:stiff}
+\end{figure}
+
+The curves share their shape, rising through 1 between about \DFoneRatioMin\ and \DFoneRatioMax\
+periods and peaking between \DFpeakRatioMin\ and \DFpeakRatioMax\ periods, but they do not collapse.
+The reason is aerodynamic damping. The first-mode damping ratio scales like $c_a/(2m\omega_1)$, so it
+falls from $\zeta_1=\zetaSoft$ for the softest wing to \zetaStiff\ for the stiffest, and a less
+damped wing overshoots more: the largest dynamic factor rises from \DFsoft\ to \DFstiff. The
+consequence for design is subtle. Stiffening the wing moves the critical gust from $H^*=\HstarSoft$
+to \HstarStiff~ft, where the gust is weaker, and this nearly cancels the larger amplification: the
+peak root moment stays between \MstarMin\ and \MstarMax~MN\,m over a 16-fold change in stiffness.
+A stiffer wing is not automatically a lower-load wing in gusts.
+
+\subsection{Where along the span}
+\label{sec:span}
+
+A designer also needs to know whether the root is where the quasi-static method is least safe. At
+the critical gust and at the shortest gust we recorded the maximum over time of the bending moment
+at every station, computed from equilibrium of the wing outboard of the station
+(\texttt{09\_envelope.py}). \Cref{fig:envelope} compares this envelope with the quasi-static moment.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig09_envelope}
+\caption{Left: maximum bending moment along the span, dynamic (solid) and quasi-static (dashed),
+at the critical gust and at $H=30$~ft. Right: their ratio.}
+\label{fig:envelope}
+\end{figure}
+
+The dynamic penalty grows toward the tip. At the critical gust the ratio rises from \envDFRootStar\
+at the root to \envDFMidStar\ at mid-span and \envDFThreeQuarterStar\ at three-quarter span. The
+short gust shows the effect more strongly: it relieves the root (\envDFRootShort) but overloads the
+outboard wing, where the ratio exceeds 1 beyond $x/L=\envShortCross$ and reaches
+\envDFThreeQuarterShort\ at three-quarter span. Outboard moments depend on the local inertia loads
+of a short part of the wing, to which the lightly damped second mode ($f_2\approx\fTwoDamped$~Hz,
+$\zeta_2=\zetaTwoDamped$) contributes much more than it does at the root. A quasi-static gust
+analysis is therefore least conservative on the outboard wing, and a gust length that is harmless
+at the root can still size the outer structure. (The force-summation moment agrees with
+$EI\,w''$ at the nodes to $\envGap$ of the maximum.)
+
+\subsection{Extension}
+\label{sec:extension}
+\draftnote{Person 4: pick one extension from the outline (unsteady K\"ussner/Wagner aerodynamics,
+a free-flying fuselage, or a mid-span engine mass), run it, and report how much it changes $H^*$ and
+the peak moment. Not run yet. If it adds a figure, Sec.~4 has room for one more (four maximum).}
+
+\subsection{Conclusions and limitations}
+
+For the baseline wing, the critical certification gust is $H^*=\Hstar$~ft, which lasts
+\TgStarRatio\ first bending periods and produces a peak incremental root moment of \Mstar~MN\,m,
+\DFstar\ times the quasi-static value at that gust and \MstarOverQsMax\% above the largest
+quasi-static value in the range. Flexibility raises the load once the gust lasts longer than about
+\HDFoneRatio\ periods, with the largest amplification (\DFmax) near \DFmaxRatio\ periods; how large
+that amplification is depends on the aerodynamic damping, which decreases as the wing stiffens.
+The amplification is larger outboard than at the root.
+
+These results rest on an Euler--Bernoulli beam (no shear deformation and no torsion, so no
+flutter), a straight unswept wing in a gust that is uniform along the span, quasi-steady strip
+theory with no lift lag, a clamped root, and a linear structure. The natural next step is to couple
+torsion to bending, which would capture the twist that changes the local angle of attack and with it
+both the gust load and the aerodynamic damping.
+
+% =============================================================================
+\section{Contributions}
+\label{sec:contrib}
+% Build this from the shared task log, not from memory.
+% =============================================================================
+
+\draftnote{Fill in from the task log: one row per person, their section, then a specific list of
+derivations, scripts, figures, and sections drafted and reviewed, with honest percentages. The
+rows below show the level of detail the grader asked for.}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X r@{}}
+\toprule
+Member & Specific contributions & Share \\
+\midrule
+Person 1 & Owned Sec.~1: set the notation and parameter table, checked the gust values against 14~CFR~25.341 and AC~25.341-1, wrote \texttt{params.py} and \texttt{gust.py}; wrote the abstract and conclusions; final consistency read; reviewed Sec.~2. & 25\% \\
+Person 2 & Owned Sec.~2: derived the weak form, the first-order system and the trapezoid error, stability and phase analysis; wrote \texttt{fem.py} (assembly, Gauss quadrature) and \texttt{01\_eigs\_stability.py}; made \cref{fig:stability}; wrote \cref{alg:trap}; reviewed Sec.~3. & 25\% \\
+Person 3 & Owned Sec.~3: wrote \texttt{march.py} and \texttt{loads.py} (root reaction); wrote scripts 02--06 and the CI tests; derived the manufactured forcing; chose $n$ and $\Delta t$; made \cref{fig:mms,fig:static,fig:resolution}; reviewed Sec.~4. & 25\% \\
+Person 4 & Owned Sec.~4: wrote \texttt{response.py} and scripts 07--09 and \texttt{run\_all.py}; ran the gust, stiffness and spanwise studies and the extension; made \cref{fig:sweep,fig:stiff,fig:envelope}; set up the repository and CI; reviewed Sec.~1. & 25\% \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =============================================================================
+\section{Reproducibility}
+\label{sec:repro}
+% =============================================================================
+
+All code is at \repo. The package \texttt{wingust/} implements the method (\texttt{params},
+\texttt{gust}, \texttt{fem}, \texttt{march}, \texttt{loads}, \texttt{response}), and the numbered
+scripts in \texttt{scripts/} run one study each, in report order; \texttt{tests/} holds fast versions
+of the \cref{sec:impl} checks, which a GitHub Actions workflow runs on every push.
+\texttt{python run\_all.py} regenerates every figure and also writes \texttt{report/numbers.tex},
+from which every computed number in this report is typeset, so the text cannot drift from the code.
+
+\section*{Acknowledgments: use of generative AI}
+\draftnote{Make this match what the group actually did; the grader wants a clear, honest picture.}
+We used a generative AI assistant (Claude) throughout the project. It helped brainstorm candidate
+premises and drafted the report outline and work plan; suggested the method of lines with Hermite
+elements and the trapezoid method, which we then justified against Lectures 10--19; drafted the
+code for the finite element assembly, the time marcher, the verification checks and the figure
+scripts; and drafted the text of this report. We checked every derivation against the lecture
+notes, reran every script and verified each result against the independent checks of
+\cref{sec:validation}, chose the parameters and the study design, and rewrote all of the prose
+ourselves before submission.
+
+\end{document}

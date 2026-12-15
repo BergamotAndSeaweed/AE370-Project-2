@@ -8,6 +8,7 @@ import numpy as np
 from wingust.gust import FT
 from wingust.params import BASELINE as WING, DT, N_ELEM
 from wingust.plotting import FIG_DIR, plt, savefig
+from wingust.report import ReportNumbers
 from wingust.response import first_period, gust_run
 
 RESULTS = FIG_DIR.parent / "results"
@@ -35,6 +36,35 @@ print(f"Largest quasi-static M_root (H = 350 ft): {M_qs[-1] / 1e6:.3f} MN m; "
 print(f"Largest dynamic factor {M_dyn[k_df] / M_qs[k_df]:.3f} at H = {H_ft[k_df]:.0f} ft "
       f"(2H/V = {T_g[k_df] / T1:.2f} T1)")
 print(f"Dynamic factor > 1 for H >= {H_ft[np.argmax(M_dyn > M_qs)]:.0f} ft")
+
+k_qs = int(np.argmax(M_qs))
+k_one = int(np.argmax(M_dyn > M_qs))
+nums = ReportNumbers("07")
+nums["nGusts"] = str(len(H_ft))
+nums["Hstar"] = f"{H_ft[k]:.0f}"
+nums["Mstar"] = f"{M_dyn[k] / 1e6:.2f}"
+nums["MqsAtHstar"] = f"{M_qs[k] / 1e6:.2f}"
+nums["DFstar"] = f"{M_dyn[k] / M_qs[k]:.2f}"
+nums["TgStar"] = f"{T_g[k]:.2f}"
+nums["TgStarRatio"] = f"{T_g[k] / T1:.2f}"
+nums["tPeakStar"] = f"{t_pk[k]:.2f}"
+nums["peakDuringGust"] = "during" if t_pk[k] <= T_g[k] else "after"
+nums["UdsStar"] = f"{U_ds[k]:.1f}"
+nums["UdsMin"] = f"{U_ds[0]:.1f}"
+nums["UdsMax"] = f"{U_ds[-1]:.1f}"
+nums["MqsMax"] = f"{M_qs[k_qs] / 1e6:.2f}"
+nums["HqsMax"] = f"{H_ft[k_qs]:.0f}"
+nums["MstarOverQsMax"] = f"{100 * (M_dyn[k] / M_qs[k_qs] - 1):.1f}"
+nums["DFmax"] = f"{M_dyn[k_df] / M_qs[k_df]:.2f}"
+nums["HDFmax"] = f"{H_ft[k_df]:.0f}"
+nums["DFmaxRatio"] = f"{T_g[k_df] / T1:.2f}"
+nums["HDFone"] = f"{H_ft[k_one]:.0f}"
+nums["HDFoneRatio"] = f"{T_g[k_one] / T1:.2f}"
+nums["DFshort"] = f"{M_dyn[0] / M_qs[0]:.2f}"
+nums["Mshort"] = f"{M_dyn[0] / 1e6:.2f}"
+nums["MqsShort"] = f"{M_qs[0] / 1e6:.2f}"
+nums["DFlong"] = f"{M_dyn[-1] / M_qs[-1]:.2f}"
+nums.save()
 
 np.savetxt(RESULTS / "gust_sweep.csv",
            np.column_stack([H_ft, T_g, T_g / T1, U_ds, M_dyn, M_qs, M_dyn / M_qs, t_pk]),

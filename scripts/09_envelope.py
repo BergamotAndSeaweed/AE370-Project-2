@@ -9,6 +9,7 @@ import numpy as np
 from wingust.gust import FT
 from wingust.params import BASELINE as WING, DT, N_ELEM
 from wingust.plotting import FIG_DIR, plt, savefig
+from wingust.report import ReportNumbers, sci_tex
 from wingust.response import gust_run, moment_along_span
 
 sweep = np.loadtxt(FIG_DIR.parent / "results" / "gust_sweep.csv", delimiter=",", skiprows=1)
@@ -17,6 +18,8 @@ mod = WING.model(N_ELEM)
 xs = np.linspace(0, WING.L, 4 * N_ELEM + 1)[:-1]     # stations (tip moment is 0)
 
 out = {}
+nums = ReportNumbers("09")
+words = {0.0: "Root", 0.25: "Quarter", 0.5: "Mid", 0.75: "ThreeQuarter"}
 for label, H in ((f"H* = {H_star:.0f} ft", H_star), ("H = 30 ft", 30.0)):
     run = gust_run(WING, mod, H * FT, DT)
     x, M, Mqs, curv = moment_along_span(mod, run, xs)
@@ -24,12 +27,24 @@ for label, H in ((f"H* = {H_star:.0f} ft", H_star), ("H = 30 ft", 30.0)):
     out[label] = (env, Mqs)
     nodes = np.isin(np.round(x / mod.h, 9), np.arange(mod.n))
     gap = np.abs(curv[:, nodes] - M[:, nodes]).max() / M.max()
+    if H == H_star:
+        nums["envGap"] = sci_tex(gap)
+        ratio = env / Mqs
+        nums["envDFmax"] = f"{ratio.max():.2f}"
+        nums["envDFmaxAt"] = f"{xs[np.argmax(ratio)] / WING.L:.2f}"
+    else:
+        cross = xs[np.argmax(env / Mqs > 1)] / WING.L
+        nums["envShortCross"] = f"{cross:.2f}"
     print(f"{label}: root envelope {env[0] / 1e6:.3f} MN m (root-reaction peak "
           f"{run.M_peak / 1e6:.3f}); max |EI w'' - force summation| at nodes = {gap:.1e} of max")
     for frac in (0.0, 0.25, 0.5, 0.75):
         i = int(round(frac * (len(x))))
+        tag = "Star" if H == H_star else "Short"
+        nums[f"envDF{words[frac]}{tag}"] = f"{env[i] / Mqs[i]:.2f}"
         print(f"   x/L = {frac:4.2f}: dynamic {env[i] / 1e3:9.1f} kN m, quasi-static "
               f"{Mqs[i] / 1e3:9.1f} kN m, factor {env[i] / Mqs[i]:.3f}")
+
+nums.save()
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
 for (label, (env, Mqs)), c in zip(out.items(), ("#c0392b", "#1f77b4")):

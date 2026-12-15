@@ -12,6 +12,7 @@ import numpy as np
 from wingust.checks import (SPAR_TIP, ramped_spar_tip, static_spar_tip,
                             step_load_response)
 from wingust.plotting import plt, savefig
+from wingust.report import ReportNumbers, sci_tex
 
 print(f"(a) Lecture 19 spar, exact tip = 5/6 - ln 2 = {SPAR_TIP:.10f}")
 print(f"{'n':>4} {'tip (static solve)':>20} {'error':>11} {'rate':>6}")
@@ -21,14 +22,23 @@ for n in (2, 4, 8, 16, 32):
     rate = "" if prev is None else f"{np.log2(prev / err):6.2f}"
     print(f"{n:4d} {tip:20.10f} {err:11.3e} {rate:>6}")
     prev = err
+    if n == 16:
+        err16 = err
+nums = ReportNumbers("02")
+nums["spartipErrSixteen"] = sci_tex(err16)
+nums["spartipRate"] = rate.strip()
 
 t_r, tip_r = ramped_spar_tip(n=16, dt=0.02)
 print(f"Slow ramp (n = 16, dt = 0.02): settled tip = {tip_r[-1]:.10f}, "
       f"error = {abs(tip_r[-1] - SPAR_TIP):.2e}")
+nums["sparRampErr"] = sci_tex(abs(tip_r[-1] - SPAR_TIP))
 
 t_s, ratio = step_load_response(n=16, steps_per_period=200, n_periods=5)
 print(f"\n(b) Step load, uniform beam: max tip / static = {ratio.max():.4f} "
       f"(single-mode theory 2), min = {ratio.min():.4f} (theory 0)")
+nums["stepMax"] = f"{ratio.max():.3f}"
+nums["stepMin"] = f"{ratio.min():.3f}"
+nums.save()
 print("    The small excess over 2 comes from the higher modes (also excited by the step).")
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))

@@ -12,11 +12,20 @@ import numpy as np
 from wingust.gust import FT
 from wingust.params import BASELINE as WING
 from wingust.plotting import plt, savefig
+from wingust.params import DT as DT_PARAMS, N_ELEM as N_PARAMS
+from wingust.report import ReportNumbers, sci_tex
 from wingust.response import first_period, gust_run
 
 TOL = 0.005
 T1 = first_period(WING)
 print(f"Baseline wing: T1 = {T1:.4f} s, V = {WING.V} m/s")
+nums = ReportNumbers("06")
+nums["Tone"] = f"{T1:.3f}"
+nums["fOne"] = f"{1 / T1:.2f}"
+nums["TgustMin"] = f"{2 * 30 * FT / WING.V:.3f}"
+nums["TgustMax"] = f"{2 * 350 * FT / WING.V:.2f}"
+nums["TgustMinRatio"] = f"{2 * 30 * FT / WING.V / T1:.2f}"
+nums["TgustMaxRatio"] = f"{2 * 350 * FT / WING.V / T1:.2f}"
 
 # gust with the largest dynamic factor (coarse search)
 H_try = np.linspace(30, 350, 17) * FT
@@ -24,6 +33,7 @@ m16 = WING.model(16)
 df = [gust_run(WING, m16, H, T1 / 200).dynamic_factor for H in H_try]
 H_res = H_try[int(np.argmax(df))]
 GUSTS = {"H = 30 ft": 30 * FT, f"H = {H_res / FT:.0f} ft (max factor)": H_res}
+nums["Hres"] = f"{H_res / FT:.0f}"
 for name, H in GUSTS.items():
     print(f"  {name}: gust duration 2H/V = {2 * H / WING.V:.4f} s = {2 * H / WING.V / T1:.2f} T1")
 
@@ -59,6 +69,12 @@ def first_converged(vals, xs):
 n_reac = max(first_converged(r[:, 0], ns) for r in space.values())
 n_curv = max(first_converged(r[:, 1], ns) for r in space.values())
 print(f"  converged to {TOL:.1%}: reaction at n = {n_reac}, curvature at n = {n_curv}")
+nums["nReac"] = str(n_reac)
+nums["nCurv"] = str(n_curv)
+# peak change from n = 16 to n = 32 at the short gust, both recoveries
+short = space["H = 30 ft"]
+nums["spaceChangeReac"] = sci_tex(abs(short[4, 0] / short[3, 0] - 1))
+nums["spaceChangeCurv"] = sci_tex(abs(short[4, 1] / short[3, 1] - 1))
 N_CHOSEN = max(16, n_reac)   # 16 keeps the spanwise envelope (09) resolved too
 print(f"  chosen n = {N_CHOSEN} (reaction recovery; n = 16 floor for the spanwise envelope)")
 
@@ -75,6 +91,7 @@ for name, H in GUSTS.items():
         ch = "" if i == 0 else f"{abs(peaks[i] / peaks[i - 1] - 1):.1e}"
         print(f"    dt = T1/{k:<4d} = {T1 / k:.2e} s: peak {peaks[i]:.6e} ({ch:>7})")
 k_chosen = max(first_converged(p, fracs) for p in time.values())
+nums["kPeak"] = str(k_chosen)
 DT_CHOSEN = T1 / k_chosen
 Tg_min = 2 * 30 * FT / WING.V
 print(f"  chosen dt = T1/{k_chosen} = {DT_CHOSEN:.2e} s "
@@ -93,11 +110,13 @@ def history_change(H, dt):
     return diff, abs(a.M_peak / b.M_peak - 1)
 
 
+hist = {}
 while True:
     worst = 0.0
     for name, H in GUSTS.items():
         diff, pk = history_change(H, DT_CHOSEN)
         worst = max(worst, diff)
+        hist[(k_chosen, name)] = diff
         print(f"  dt = T1/{k_chosen}, {name}: max |difference| / max|M_root| = {diff:.2e}, "
               f"peak change {pk:.2e}")
     if worst < 2 * TOL or k_chosen >= 1600:
@@ -108,6 +127,19 @@ while True:
 
 print(f"\nAll results use n = {N_CHOSEN} elements and dt = T1/{k_chosen} = {DT_CHOSEN:.4g} s.")
 print("(These are set as N_ELEM and DT in wingust/params.py.)")
+if N_CHOSEN != N_PARAMS or abs(DT_CHOSEN / DT_PARAMS - 1) > 0.01:
+    print(f"WARNING: params.py has N_ELEM = {N_PARAMS}, DT = {DT_PARAMS}; "
+          f"update them to n = {N_CHOSEN}, dt = {DT_CHOSEN:.4g} and rerun run_all.py")
+k_peak = int(nums["kPeak"])
+nums["histChangePeakK"] = f"{100 * hist[(k_peak, 'H = 30 ft')]:.2f}"
+nums["histChangeFinal"] = f"{100 * hist[(k_chosen, 'H = 30 ft')]:.2f}"
+nums["histChangeFactor"] = f"{hist[(k_peak, 'H = 30 ft')] / hist[(k_chosen, 'H = 30 ft')]:.1f}"
+nums["nChosen"] = str(N_CHOSEN)
+nums["kChosen"] = str(k_chosen)
+nums["dtChosen"] = f"{DT_CHOSEN:.4g}"
+nums["dtOverTgustMin"] = f"{DT_CHOSEN / Tg_min:.3f}"
+nums["stepsPerShortGust"] = f"{Tg_min / DT_CHOSEN:.0f}"
+nums.save()
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
 for (name, rows), c in zip(space.items(), ("#1f77b4", "#d62728")):
