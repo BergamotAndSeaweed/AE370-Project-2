@@ -1,0 +1,39 @@
+name: AE370 Project 2 validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run verification tests (Sec. 3 checks, fast versions)
+        run: python -m pytest -v tests
+
+      - name: Run the verification scripts
+        run: |
+          python scripts/02_static_check.py
+          python scripts/03_modal_check.py
+          python scripts/05_energy.py
+
+      - name: Upload figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: AE370-P2-verification-figures
+          path: figures/*.png
+          if-no-files-found: error
