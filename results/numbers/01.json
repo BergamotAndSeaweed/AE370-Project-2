@@ -1,0 +1,16 @@
+{
+ "omegaOne": "12.57",
+ "omegaMax": "3.14\\times10^{4}",
+ "stiffRatio": "2{,}501",
+ "stiffRatioSixtyFour": "41{,}728",
+ "EIroot": "85.8",
+ "zetaOneDamped": "0.26",
+ "fTwoDamped": "9.6",
+ "fThreeDamped": "24.8",
+ "zetaTwoDamped": "0.053",
+ "zetaThreeDamped": "0.020",
+ "maxRealLambda": "-3.01",
+ "dtRKfour": "90",
+ "dtRatioRKfour": "28",
+ "dtTimesOmegaMax": "79"
+}

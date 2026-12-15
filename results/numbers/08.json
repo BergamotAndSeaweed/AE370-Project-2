@@ -1,0 +1,20 @@
+{
+ "EIscaleMin": "0.25",
+ "EIscaleMax": "4",
+ "fOneMin": "1.0",
+ "fOneMax": "4.0",
+ "zetaSoft": "0.53",
+ "zetaStiff": "0.13",
+ "DFsoft": "1.01",
+ "DFstiff": "1.33",
+ "HstarSoft": "350",
+ "HstarStiff": "86",
+ "MstarSoft": "1.63",
+ "MstarStiff": "1.68",
+ "MstarMin": "1.63",
+ "MstarMax": "1.74",
+ "DFpeakRatioMin": "1.1",
+ "DFpeakRatioMax": "1.5",
+ "DFoneRatioMin": "0.62",
+ "DFoneRatioMax": "1.36"
+}

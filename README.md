@@ -44,6 +44,7 @@ python run_all.py           # every script, every figure and CSV (~30 s)
 | `tests/` | Fast versions of the Sec. 3 checks, run by CI on every push |
 | `figures/` | Output of the scripts (PDF for the report, PNG for here) |
 | `results/` | Sweep data as CSV (from 07 and 08) |
+| `report/` | The LaTeX report (`main.tex`) and its generated `numbers.tex` |
 | `run_all.py` | Runs every script in order |
 
 ### Scripts
@@ -59,6 +60,25 @@ python run_all.py           # every script, every figure and CSV (~30 s)
 | `07_gust_sweep.py` | 4.1 Gust sweep (Figure A) | H*, peak root moment; `results/gust_sweep.csv`, `fig07_gust_sweep` |
 | `08_stiffness_sweep.py` | 4.2 Dynamic factor vs period ratio (Figure B) | `results/stiffness_sweep.csv`, `fig08_stiffness_sweep` |
 | `09_envelope.py` | 4.3 Spanwise envelope (Figure C) | dynamic vs quasi-static moment along the span; `fig09_envelope` |
+| `10_report_numbers.py` | all | collects the numbers from 01–09 and the parameter table into `report/numbers.tex` |
+
+## The report
+
+`report/main.tex` is the report. Every computed number in it is a LaTeX macro
+(`\Hstar`, `\Mstar`, `\DFmax`, ...) defined in `report/numbers.tex`, which
+`scripts/10_report_numbers.py` generates from the numbers that scripts 01–09 record
+(`wingust/report.py`, saved to `results/numbers/`). So after a change to
+`wingust/params.py`:
+
+```bash
+python run_all.py                       # figures, CSVs and report/numbers.tex
+cd report && latexmk -pdf main.tex      # or pdflatex main.tex twice
+```
+
+Then reread the sentences that describe trends (which gust is critical, where the
+factor crosses 1) in case the new parameters change the story, not just the numbers.
+To quote a new number, record it in the script that computes it rather than typing it
+into `main.tex`. Red `\draftnote{...}` items in the PDF are open tasks for the group.
 
 ## Verification so far
 

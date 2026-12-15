@@ -1,0 +1,14 @@
+{
+ "envGap": "3.8\\times10^{-4}",
+ "envDFmax": "1.35",
+ "envDFmaxAt": "0.98",
+ "envDFRootStar": "1.16",
+ "envDFQuarterStar": "1.21",
+ "envDFMidStar": "1.26",
+ "envDFThreeQuarterStar": "1.31",
+ "envShortCross": "0.56",
+ "envDFRootShort": "0.52",
+ "envDFQuarterShort": "0.54",
+ "envDFMidShort": "0.89",
+ "envDFThreeQuarterShort": "1.40"
+}

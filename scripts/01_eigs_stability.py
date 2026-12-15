@@ -13,6 +13,7 @@ from scipy.linalg import eig, eigh
 from wingust.march import first_order_matrix
 from wingust.params import BASELINE as WING, DT, N_ELEM
 from wingust.plotting import plt, savefig
+from wingust.report import ReportNumbers, sci_tex
 
 RK4_IMAG_LIMIT = 2 * np.sqrt(2)
 N_CHOSEN = N_ELEM      # chosen in 06_resolution.py (Sec. 3.3)
@@ -20,6 +21,7 @@ DT_CHOSEN = DT
 
 print(f"Baseline wing: L = {WING.L} m, EI(0) = {WING.EI_root:.4e} N m^2, "
       f"rho = {WING.rho:.4f} kg/m^3, c_a(0) = {WING.c_a(0):.1f} N s/m^2")
+nums = ReportNumbers("01")
 print(f"{'n':>4} {'omega_1':>10} {'omega_max':>12} {'ratio':>10} {'ratio/n^2':>10} {'RK4 dt_max':>12}")
 for n in (8, 16, 32, 64):
     mod = WING.model(n, aero=False)
@@ -27,6 +29,12 @@ for n in (8, 16, 32, 64):
     w1, wmax = np.sqrt(lam[0]), np.sqrt(lam[-1])
     print(f"{n:4d} {w1:10.4f} {wmax:12.4e} {wmax / w1:10.1f} {wmax / w1 / n**2:10.3f} "
           f"{RK4_IMAG_LIMIT / wmax:12.3e}")
+    if n == N_CHOSEN:
+        nums["omegaOne"] = f"{w1:.2f}"
+        nums["omegaMax"] = sci_tex(wmax, 2)
+        nums["stiffRatio"] = f"{wmax / w1:,.0f}".replace(",", "{,}")
+    if n == 64:
+        nums["stiffRatioSixtyFour"] = f"{wmax / w1:,.0f}".replace(",", "{,}")
 
 # damped eigenvalues of A at the chosen n
 mod = WING.model(N_CHOSEN, aero=True)
@@ -42,6 +50,17 @@ for j in range(0, 6, 2):
           f"zeta = {-lj.real / abs(lj):.3f}")
 print(f"  max Re(lambda) = {lam.real.max():.3e}  (all in the left half-plane)")
 dt_rk4 = RK4_IMAG_LIMIT / np.abs(lam).max()
+nums["EIroot"] = f"{WING.EI_root / 1e6:.1f}"
+nums["zetaOneDamped"] = f"{-lam[0].real / abs(lam[0]):.2f}"
+nums["fTwoDamped"] = f"{abs(lam[2].imag) / (2 * np.pi):.1f}"
+nums["fThreeDamped"] = f"{abs(lam[4].imag) / (2 * np.pi):.1f}"
+nums["zetaTwoDamped"] = f"{-lam[2].real / abs(lam[2]):.3f}"
+nums["zetaThreeDamped"] = f"{-lam[4].real / abs(lam[4]):.3f}"
+nums["maxRealLambda"] = f"{lam.real.max():.2f}"
+nums["dtRKfour"] = f"{dt_rk4 * 1e6:.0f}"          # microseconds
+nums["dtRatioRKfour"] = f"{DT_CHOSEN / dt_rk4:.0f}"
+nums["dtTimesOmegaMax"] = f"{DT_CHOSEN * np.abs(lam).max():.0f}"
+nums.save()
 print(f"  RK4 needs dt <= ~{dt_rk4:.2e} s; chosen trapezoid dt = {DT_CHOSEN} s "
       f"(= T1/{T1 / DT_CHOSEN:.0f}), ratio {DT_CHOSEN / dt_rk4:.0f}x")
 

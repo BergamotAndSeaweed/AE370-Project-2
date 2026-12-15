@@ -1,0 +1,22 @@
+{
+ "Tone": "0.500",
+ "fOne": "2.00",
+ "TgustMin": "0.122",
+ "TgustMax": "1.42",
+ "TgustMinRatio": "0.24",
+ "TgustMaxRatio": "2.84",
+ "Hres": "170",
+ "nReac": "2",
+ "nCurv": "8",
+ "spaceChangeReac": "3.0\\times10^{-6}",
+ "spaceChangeCurv": "5.0\\times10^{-4}",
+ "kPeak": "100",
+ "histChangePeakK": "1.35",
+ "histChangeFinal": "0.36",
+ "histChangeFactor": "3.8",
+ "nChosen": "16",
+ "kChosen": "200",
+ "dtChosen": "0.0025",
+ "dtOverTgustMin": "0.021",
+ "stepsPerShortGust": "49"
+}

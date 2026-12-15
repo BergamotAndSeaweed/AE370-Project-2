@@ -9,6 +9,7 @@ import numpy as np
 
 from wingust.checks import mms_problem, mms_run
 from wingust.plotting import plt, savefig
+from wingust.report import ReportNumbers
 
 prob = mms_problem()
 keys = ("w_L2", "M_curv", "M_reac")
@@ -36,6 +37,23 @@ dts = [0.1, 0.05, 0.025, 0.0125, 0.00625]
 N_TIME = 64
 time = [mms_run(N_TIME, dt, prob=prob) for dt in dts]
 table(f"Time (n = {N_TIME}), relative errors at t = 1", dts, time)
+
+def rates(rows, k):
+    return [np.log2(rows[i - 1][k] / rows[i][k]) for i in range(1, len(rows))]
+
+
+def span(rs):
+    return f"{min(rs):.2f}" if f"{min(rs):.2f}" == f"{max(rs):.2f}" else f"{min(rs):.2f}--{max(rs):.2f}"
+
+
+nums = ReportNumbers("04")
+nums["mmsSpaceW"] = span(rates(space, "w_L2"))
+nums["mmsSpaceCurv"] = span(rates(space, "M_curv"))
+nums["mmsSpaceReac"] = span(rates(space, "M_reac"))
+nums["mmsTimeW"] = span(rates(time, "w_L2"))
+nums["mmsTimeCurv"] = span(rates(time, "M_curv"))
+nums["mmsTimeReac"] = span(rates(time, "M_reac"))
+nums.save()
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
 for k, mk in zip(keys, "osd"):
