@@ -32,17 +32,18 @@ Python 3.10 or newer, then
 ```bash
 pip install -r requirements.txt
 python -m pytest tests      # fast verification checks (~2 s)
-python run_all.py           # every script, every figure (~20 s so far)
+python run_all.py           # every script, every figure and CSV (~30 s)
 ```
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `wingust/` | The method: `params` (wing, flight condition), `gust` (1 − cos gust), `fem` (M, C, K, F), `march` (trapezoid), `loads` (root moment, quasi-static), `checks` (Sec. 3 checks as functions) |
+| `wingust/` | The method: `params` (wing, flight condition, chosen n and Δt), `gust` (1 − cos gust), `fem` (M, C, K, F), `march` (trapezoid), `loads` (root moment, quasi-static), `response` (one gust run, spanwise moment), `checks` (Sec. 3 checks as functions) |
 | `scripts/` | Numbered studies, one per report section |
 | `tests/` | Fast versions of the Sec. 3 checks, run by CI on every push |
 | `figures/` | Output of the scripts (PDF for the report, PNG for here) |
+| `results/` | Sweep data as CSV (from 07 and 08) |
 | `run_all.py` | Runs every script in order |
 
 ### Scripts
@@ -54,7 +55,10 @@ python run_all.py           # every script, every figure (~20 s so far)
 | `03_modal_check.py` | 3.2 Uniform-beam frequencies | FE vs exact ω_j, mode-1 period; `fig03_modal` |
 | `04_mms_convergence.py` | 3.1 Convergence rates | MMS in space and time; `fig04_mms_convergence` |
 | `05_energy.py` | 3.2 Energy | conservation and discrete energy budget; `fig05_energy` |
-| `06`–`09` | 3.3, 4 | resolution study, gust and stiffness sweeps, envelope (to do) |
+| `06_resolution.py` | 3.3 Choosing n and Δt | refinement tables; `fig06_resolution` |
+| `07_gust_sweep.py` | 4.1 Gust sweep (Figure A) | H*, peak root moment; `results/gust_sweep.csv`, `fig07_gust_sweep` |
+| `08_stiffness_sweep.py` | 4.2 Dynamic factor vs period ratio (Figure B) | `results/stiffness_sweep.csv`, `fig08_stiffness_sweep` |
+| `09_envelope.py` | 4.3 Spanwise envelope (Figure C) | dynamic vs quasi-static moment along the span; `fig09_envelope` |
 
 ## Verification so far
 
@@ -75,6 +79,33 @@ python run_all.py           # every script, every figure (~20 s so far)
 Root-moment recovery: the reaction from the removed root row
 (`loads.root_moment_reaction`) is exact in the static case and converges at
 O(Δx⁴) in the MMS, against O(Δx²) for EI(0)w″(0).
+
+## Resolution (Sec. 3.3)
+
+All results use **n = 16 elements and Δt = T₁/200 = 0.0025 s** (`N_ELEM`, `DT` in
+`params.py`). With the reaction recovery the peak root moment changes by under
+0.1 % from n = 4 on; EI·w″ needs n = 8 for 0.5 %, and n = 16 also resolves the
+spanwise envelope. In time, the peak converges to 0.5 % by Δt = T₁/100, but at
+H = 30 ft the whole M_root(t) history still changed by 1.35 % against Δt/4, so the
+script halved Δt once (0.36 % at T₁/200). That change fell by 3.8× for a 2× smaller
+step, the O(Δt²) truncation error, not ringing of the undamped high modes.
+
+## Results with the draft parameters
+
+| | |
+|---|---|
+| Critical gust H* | 214 ft (gust duration 1.74 T₁) |
+| Peak incremental root moment at H* | 1.72 MN m, 1.16 × its quasi-static value |
+| Against the largest quasi-static value (H = 350 ft) | +6.5 % |
+| Largest dynamic factor | 1.19 at H = 166 ft (duration 1.35 T₁) |
+| Dynamic factor < 1 (flexibility relieves the load) | H < 94 ft |
+| Stiffness sweep, EI × 0.25 to × 4 (f₁ = 1 to 4 Hz) | max factor 1.01 to 1.33, near duration ≈ 1.1–1.5 T₁ |
+| Span, at H* | factor rises from 1.16 at the root to 1.31 at 3/4 span |
+| Span, at H = 30 ft | 0.52 at the root but above 1 outboard of mid-span |
+
+The stiffness curves do not collapse: the first-mode aerodynamic damping ratio
+ζ₁ = c_a/(2mω₁) falls from 0.53 to 0.13 as the wing stiffens, so stiffer wings
+overshoot more.
 
 ## Parameters
 

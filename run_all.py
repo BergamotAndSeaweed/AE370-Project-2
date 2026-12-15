@@ -1,6 +1,6 @@
 # run_all.py
 # Regenerates every figure and printed number in the report, in order.
-# Scripts 06-09 (resolution study, sweeps, envelope) are added as they are written.
+# 09 reads results/gust_sweep.csv written by 07, so the numbered order matters.
 import subprocess
 import sys
 from pathlib import Path
