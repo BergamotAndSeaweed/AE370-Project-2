@@ -1,10 +1,10 @@
 % AE 370 Group Project 2 report: gust loads on a flexible tapered wing.
 %
 % Build:  cd report && latexmk -pdf main.tex      (or pdflatex main.tex twice)
-% Overleaf: upload report/AE370-Project-2-overleaf.zip (made by scripts/11_overleaf_zip.py).
+% Overleaf: upload report/AE370-Project-2-overleaf.zip (made by scripts/12_overleaf_zip.py).
 %
 % Every number that comes from a computation is a macro defined in numbers.tex,
-% which scripts/10_report_numbers.py GENERATES from the results of scripts 01-09.
+% which scripts/11_report_numbers.py GENERATES from the results of scripts 01-10.
 % After changing wingust/params.py: `python run_all.py`, then recompile.
 % Do not type result numbers into this file; add them to the script that
 % computes them (wingust/report.py explains how).
@@ -129,43 +129,30 @@ displacement relative to steady 1\,g flight. The chord $c(x)$, mass per unit spa
 bending stiffness $EI(x)$ vary along the span.
 
 Using quasi-steady strip theory, the effective angle of attack due to the gust and vertical wing
-motion is
-\begin{equation}
-\alpha_{\text{eff}}(x,t)=\frac1V\left(\wg(t)-\frac{\partial w}{\partial t}\right).
-\end{equation}
-The corresponding aerodynamic load per unit span is
-\begin{equation}
-q(x,t)=\tfrac12\rho V^2a_0\,c(x)\,\alpha_{\text{eff}}(x,t),
-\end{equation}
-where $\rho$ is the air density, $V$ is the flight speed, and $a_0$ is the lift curve slope.
-Defining the aerodynamic damping coefficient as
-\begin{equation}
-c_a(x)=\tfrac12\rho V a_0\,c(x),
-\end{equation}
-the governing equation is
+motion is $\alpha_{\text{eff}}=(\wg(t)-\partial w/\partial t)/V$, and the corresponding aerodynamic
+load per unit span is $q=\tfrac12\rho V^2a_0\,c(x)\,\alpha_{\text{eff}}$, where $\rho$ is the air
+density, $V$ is the flight speed, and $a_0$ is the lift curve slope. Defining the aerodynamic
+damping coefficient $c_a(x)=\tfrac12\rho V a_0\,c(x)$, the governing equation is
 \begin{equation}
 m(x)\,\frac{\partial^2 w}{\partial t^2}+c_a(x)\,\frac{\partial w}{\partial t}
 +\frac{\partial^2}{\partial x^2}\!\left(EI(x)\,\frac{\partial^2 w}{\partial x^2}\right)
 =c_a(x)\,\wg(t).
 \label{eq:pde}
 \end{equation}
-The three terms on the left-hand side represent structural inertia, aerodynamic damping, and bending
-resistance, respectively. The right-hand side represents the applied aerodynamic gust loading.
+The left-hand terms represent structural inertia, aerodynamic damping, and bending resistance; the
+right-hand side is the applied aerodynamic gust loading.
 
 \paragraph{Boundary and Initial Conditions}
 The clamped root imposes zero displacement and rotation, while the free tip imposes zero bending
-moment and shear force. Therefore, the boundary conditions are
-\begin{align}
-w(0,t)&=0, \label{eq:bc1}\\
-\frac{\partial w}{\partial x}(0,t)&=0,\\
-\left.EI(x)\frac{\partial^2 w}{\partial x^2}\right|_{x=L}&=0,\\
-\left.\frac{\partial}{\partial x}\!\left(EI(x)\frac{\partial^2 w}{\partial x^2}\right)\right|_{x=L}&=0. \label{eq:bc4}
-\end{align}
-The wing is initially in steady flight before encountering the gust. Since the model describes the
-incremental response, the initial conditions are
+moment and shear force:
 \begin{equation}
-w(x,0)=0,\qquad \frac{\partial w}{\partial t}(x,0)=0.
+w(0,t)=\frac{\partial w}{\partial x}(0,t)=0,\qquad
+\left.EI\frac{\partial^2 w}{\partial x^2}\right|_{x=L}
+=\left.\frac{\partial}{\partial x}\!\left(EI\frac{\partial^2 w}{\partial x^2}\right)\right|_{x=L}=0.
+\label{eq:bc}
 \end{equation}
+The wing is initially in steady flight before encountering the gust. Since the model describes the
+incremental response, the initial conditions are $w(x,0)=0$ and $\partial w/\partial t\,(x,0)=0$.
 
 \paragraph{Gust Model}
 The prescribed vertical gust follows the one-minus-cosine profile defined in 14 CFR~\S25.341
@@ -177,89 +164,46 @@ The prescribed vertical gust follows the one-minus-cosine profile defined in 14 
 \end{equation}
 where $H$ is the gust gradient distance and $\Uds$ is the design gust velocity, given by
 \begin{equation}
-\Uds=\Uref F_g\left(\frac{H}{H_{\max}}\right)^{1/6},\qquad H_{\max}=350\ \text{ft}.
+\Uds=\Uref F_g\left(\frac{H}{H_{\max}}\right)^{1/6},\qquad H_{\max}=350\ \text{ft},\qquad
+\Uref=U_{\mathrm{ref,EAS}}\sqrt{\rho_0/\rho}.
 \end{equation}
-Here, $F_g$ is the flight profile alleviation factor, and $\Uref$ is the reference gust velocity
-expressed in true airspeed. The reference velocity is converted from equivalent airspeed using
-\begin{equation}
-\Uref=U_{\mathrm{ref,EAS}}\sqrt{\frac{\rho_0}{\rho}},
-\end{equation}
-where $\rho_0$ is the standard sea-level air density. We write $T_g=2H/V$ for the gust duration.
+Here, $F_g$ is the flight profile alleviation factor, $\Uref$ is the reference gust velocity
+expressed in true airspeed, converted from equivalent airspeed with the standard sea-level air
+density $\rho_0$, and $T_g=2H/V$ is the gust duration.
 
 \paragraph{Quantities of Interest}
-The primary quantity of interest is the incremental root bending moment, defined as
+The primary quantity of interest is the incremental root bending moment
+$\Mroot(t)=EI(0)\,\partial^2 w/\partial x^2\,(0,t)$. For each gust gradient we compare its maximum
+with the quasi-static reference moment, obtained by neglecting inertia and damping and applying the
+maximum gust load, through the dynamic amplification factor $D$:
 \begin{equation}
-\Mroot(t)=EI(0)\,\frac{\partial^2 w}{\partial x^2}(0,t).
-\end{equation}
-For each gust gradient, the maximum dynamic bending moment is
-\begin{equation}
-M_{\text{peak}}(H)=\max_{t\ge0}\Mroot(t).
-\end{equation}
-The quasi-static reference moment is obtained by neglecting inertia and damping and applying the
-maximum gust load:
-\begin{equation}
-\Mqs(H)=\Uds\int_0^L x\,c_a(x)\dd x.
-\end{equation}
-The dynamic amplification factor is defined as
-\begin{equation}
+M_{\text{peak}}(H)=\max_{t\ge0}\Mroot(t),\qquad
+\Mqs(H)=\Uds\int_0^L x\,c_a(x)\dd x,\qquad
 D(H)=\frac{M_{\text{peak}}(H)}{\Mqs(H)}.
 \end{equation}
-The objective is to determine the critical gust gradient $H^*$ that maximizes the dynamic root
-bending moment:
-\begin{equation}
-H^*=\operatorname*{arg\,max}_{H\in[30,350]\ \text{ft}} M_{\text{peak}}(H).
-\end{equation}
-Values of $D>1$ indicate that the dynamic response produces a larger peak bending moment than the
-quasi-static prediction.
+The objective is to determine the critical gust gradient
+$H^*=\operatorname*{arg\,max}_{H\in[30,350]\,\text{ft}} M_{\text{peak}}(H)$. Values of $D>1$
+indicate that the dynamic response produces a larger peak bending moment than the quasi-static
+prediction.
 
 \subsubsection{Wing Properties}
 
 The baseline wing is the exposed wing of an Airbus A320-200, outboard of the side of body, flying at
 its design cruise speed $V_C=\parVcas$~KCAS at \parAltFt~ft. The chord and mass per unit span are
-modeled as linear functions of the spanwise coordinate, and the bending stiffness follows from a
-wing box sized to carry the ultimate root moment, whose depth and width scale with the chord:
-\begin{equation}
-c(x)=c_r+(c_t-c_r)\frac xL,\qquad
-m(x)=m_r+(m_t-m_r)\frac xL,\qquad
-EI(x)=EI_r\left(\frac{c(x)}{c_r}\right)^{\parEIexp}.
-\end{equation}
+modeled as linear functions of the spanwise coordinate, from $c_r$, $m_r$ at the root to $c_t$,
+$m_t$ at the tip, and the bending stiffness follows from a wing box sized to carry the ultimate root
+moment, whose depth and width scale with the chord, so $EI(x)=EI_r\,(c(x)/c_r)^{\parEIexp}$.
 These give a first undamped bending frequency of $f_1=\parFone$~Hz ($T_1=\Tone$~s). Over the
 certification range the gust lasts $T_g=\TgustMin$ to \TgustMax~s, that is \TgustMinRatio\ to
 \TgustMaxRatio\ first bending periods, so the gust sweep straddles resonance. The baseline
-parameters are summarized in \cref{tab:params}.
+parameters and their sources are listed in \cref{tab:params} (\cref{app:params}).
 
-\begin{table}[h]
-\centering\small
-\caption{Baseline wing and gust parameters: Airbus A320-200 (WV000), exposed wing (\texttt{wingust/params.py}).}
-\label{tab:params}
-\begin{tabular}{@{}llll@{}}
-\toprule
-Parameter & Symbol & Value & Source \\
-\midrule
-Wing semi-span (outboard of side of body) & $L$ & \parL~m & \cite{jenkinson,airbusAC} \\
-Root, tip chord & $c_r$, $c_t$ & \parChordRoot, \parChordTip~m & \cite{jenkinson} \\
-Root, tip mass per span & $m_r$, $m_t$ & \parMassRoot, \parMassTip~kg/m & wing mass at MZFW \cite{torenbeek} \\
-Root bending stiffness & $EI_r$ & $\parEIrootSci$~N\,m$^2$ & box sized for $n_{\text{ult}}=3.75$ \\
-Tip bending stiffness ratio & $EI_t/EI_r$ & \parEItip & $(c_t/c_r)^{\parEIexp}$ \\
-Flight speed (TAS) & $V$ & \parV~m/s (M \parMach) & $V_C=\parVcas$~KCAS \cite{easaTCDS} \\
-Flight altitude & $h$ & \parAltFt~ft & \\
-Air density (ISA) & $\rho$ & \parRho~kg/m$^3$ & \\
-Sea-level density & $\rho_0$ & 1.225~kg/m$^3$ & \\
-Lift curve slope (swept wing) & $a_0$ & \parAzero~rad$^{-1}$ & AR \parAR, $\Lambda_{1/4}=25^\circ$ \cite{raymer} \\
-Reference gust (EAS) & $U_{\mathrm{ref,EAS}}$ & \parUrefEASft~ft/s & 25.341(a)(5) \cite{cfr} \\
-Reference gust (TAS) & $\Uref$ & \parUrefTAS~m/s & \\
-Alleviation factor & $F_g$ & \parFg & 25.341(a)(6) \cite{cfr,airbusAC} \\
-Gust gradient & $H$ & 30--350~ft & 25.341(a)(3) \cite{cfr} \\
-First bending frequency & $f_1$ & \parFone~Hz & \\
-First bending period & $T_1$ & \Tone~s & \\
-\bottomrule
-\end{tabular}
-\end{table}
+
 
 \subsection{Why Numerical Methods Are Needed}
 
 Because $EI(x)$, $m(x)$ and $c(x)$ all vary along the span, even the free-vibration mode shapes of
-\eqref{eq:pde}--\eqref{eq:bc4} have no closed form; only the uniform beam does. The aerodynamic
+\eqref{eq:pde}--\eqref{eq:bc} have no closed form; only the uniform beam does. The aerodynamic
 damping $c_a(x)$ is not a combination of the mass and stiffness distributions, so the modes couple
 and modal superposition does not decouple the problem. Finally, answering the question requires the
 full time history for dozens of gust lengths and several stiffnesses, because the peak can occur
@@ -496,7 +440,7 @@ all varying in $x$. We choose
 \begin{equation}
 w_m(x,t)=\left(\frac xL\right)^{2}\left(6-4\frac xL+\frac{x^2}{L^2}\right)\sin(\Omega t),
 \end{equation}
-the uniform-load cantilever shape, which satisfies all four boundary conditions \eqref{eq:bc1}--\eqref{eq:bc4}
+the uniform-load cantilever shape, which satisfies all four boundary conditions \eqref{eq:bc}
 for any $EI(x)$ (its $w''$ and $w'''$ vanish at the tip). We compute the forcing
 $m\,\partial_t^2w_m+c_a\partial_tw_m+(EI\,w_m'')''$ symbolically with \texttt{sympy}, add it to the
 load vector, march, and compare with $w_m$ at $t=1$ (\texttt{04\_mms\_convergence.py}).
@@ -680,11 +624,40 @@ analysis is therefore least conservative on the outboard wing, and a gust length
 at the root can still size the outer structure. (The force-summation moment agrees with
 $EI\,w''$ at the nodes to $\envGap$ of the maximum.)
 
-\subsection{Extension}
+\subsection{Extension: the engine}
 \label{sec:extension}
-\draftnote{Person 4: pick one extension from the outline (unsteady K\"ussner/Wagner aerodynamics,
-a free-flying fuselage, or a mid-span engine mass), run it, and report how much it changes $H^*$ and
-the peak moment. Not run yet. If it adds a figure, Sec.~4 has room for one more (four maximum).}
+
+The baseline wing leaves out its largest concentrated mass, the engine. To see whether that
+omission matters, we added the engine, nacelle and pylon as a point mass of \engMass~kg at the A320
+engine station, $x_e=\engX$~m ($x_e/L=\engXoverL$), and kept the baseline stiffness, so $f_1$ now
+follows from the added mass (\texttt{10\_engine\_mass.py}). In the weak form a point mass adds
+$m_e\,b_i(x_e)\,b_j(x_e)$ to $M_{ij}$, so the change enters only $\Mm$; the root reaction
+\eqref{eq:reaction} then includes the engine's inertia force, while the quasi-static moment is
+unchanged because the gust loads only the wing. We repeated the full gust sweep with the engine at
+its real position and then moved it along the span. \Cref{fig:engine} shows both studies.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig10_engine}
+\caption{Engine as a point mass of \engMass~kg. (a) Peak root moment against gust gradient with the
+engine at the A320 station ($x_e=\engX$~m) and without it. (b) Change in the critical peak root
+moment (left axis) and first bending frequency (right axis, squares) as the engine moves outboard;
+the dashed line marks the A320 station.}
+\label{fig:engine}
+\end{figure}
+
+At the A320 station the engine lowers $f_1$ by only \engFoneChange\% (to \engFone~Hz), but it
+raises the critical peak root moment by \engMstarChangeAbs\% to \engMstar~MN\,m, with $D=\engDstar$
+at $H^*=\engHstar$~ft. The increase is an inertia effect rather than a damping one: the first-mode
+damping ratio barely changes (0.203 to 0.199), but near the peak response the wing is decelerating,
+so the engine's inertia force points upward and adds to the moment the root must react. The effect grows quickly as the engine
+moves outboard: at mid-span the critical moment rises by \engMstarMidChange\% ($f_1=\engFoneMid$~Hz,
+$H^*=\engHstarMid$~ft), and at $x_e/L=\engXTipFrac$ by \engMstarTipChange\%, where $f_1$ has fallen
+to \engFoneTip~Hz and the critical gust has moved to the end of the range. The inboard engine of the
+A320 therefore changes the answer by a few percent, which justifies leaving it out of the baseline,
+but an outboard engine would not be negligible. This result is specific to the clamped root: on
+the free aircraft the engine's mass also contributes to rigid-body heave, which relieves the root
+moment and which this model cannot capture.
 
 \subsection{Conclusions and limitations}
 \label{sec:conclusions}
@@ -695,15 +668,16 @@ For the baseline wing, the critical certification gust is $H^*=\Hstar$~ft, which
 quasi-static value in the range. Flexibility raises the load once the gust lasts longer than about
 \HDFoneRatio\ periods, with the largest amplification (\DFmax) near \DFmaxRatio\ periods; how large
 that amplification is depends on the aerodynamic damping, which decreases as the wing stiffens.
-The amplification is larger outboard than at the root.
+The amplification is larger outboard than at the root, and adding the inboard engine raises the
+critical root moment by a further \engMstarChangeAbs\%.
 
 Four modeling choices limit how far these numbers carry to a real A320. First, the bending
 stiffness is an estimate: a wing box sized to carry the ultimate root moment, with $EI\propto c^3$,
 rather than the manufacturer's data, so $f_1=\parFone$~Hz is uncertain. \Cref{fig:stiff} brackets
 that uncertainty: a factor of two either way in $EI$ moves $H^*$ substantially but the peak root
-moment by only a few percent. Second, the model leaves out the engine, about 3.4~t at 3.8~m from
-the side of body. That close to the root it shifts $f_1$ by only about 2\%, but its inertia would
-also change the outboard moment distribution. Third, the wing is dry. Wing fuel adds mass that
+moment by only a few percent. Second, the baseline leaves out the engine;
+\cref{sec:extension} shows that at the A320 station it raises the critical root moment by
+\engMstarChangeAbs\%, a small correction that grows quickly for an outboard engine. Third, the wing is dry. Wing fuel adds mass that
 relieves root bending, which is why the zero-fuel case is usually the critical one, but it also
 lowers $f_1$ and so shifts the critical gust. Fourth, the beam has no torsion. A swept wing twists
 as it bends, which changes the local angle of attack and with it both the gust load and the
@@ -756,15 +730,61 @@ from which every computed number in this report is typeset, so the text cannot d
 \bibitem{raymer} D.~P. Raymer, \emph{Aircraft Design: A Conceptual Approach}, 6th ed., AIAA, 2018, Eq.~12.6.
 \end{thebibliography}
 
+\appendix
+\section{Baseline parameters}
+\label{app:params}
+
+\Cref{tab:params} lists the baseline wing (\texttt{wingust/params.py}, where the arithmetic behind
+each derived value is written out). The mass per span is the Torenbeek structural wing mass at
+MZFW, spread over the exposed panel in proportion to the chord. The stiffness is that of a wing box
+between 15\% and 60\% chord with covers sized to carry the ultimate ($n=3.75$) root moment at
+400~MPa, which gives $EI_r=\parEIrootSci$~N\,m$^2$ and $f_1=\parFone$~Hz with that mass.
+
+\begin{table}[h!]
+\centering\small
+\caption{Baseline wing and gust parameters: Airbus A320-200 (WV000), exposed wing (\texttt{wingust/params.py}).}
+\label{tab:params}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Symbol & Value & Source \\
+\midrule
+Wing semi-span (outboard of side of body) & $L$ & \parL~m & \cite{jenkinson,airbusAC} \\
+Root, tip chord & $c_r$, $c_t$ & \parChordRoot, \parChordTip~m & \cite{jenkinson} \\
+Root, tip mass per span & $m_r$, $m_t$ & \parMassRoot, \parMassTip~kg/m & wing mass at MZFW \cite{torenbeek} \\
+Root bending stiffness & $EI_r$ & $\parEIrootSci$~N\,m$^2$ & box sized for $n_{\text{ult}}=3.75$ \\
+Tip bending stiffness ratio & $EI_t/EI_r$ & \parEItip & $(c_t/c_r)^{\parEIexp}$ \\
+Flight speed (TAS) & $V$ & \parV~m/s (M \parMach) & $V_C=\parVcas$~KCAS \cite{easaTCDS} \\
+Flight altitude & $h$ & \parAltFt~ft & \\
+Air density (ISA) & $\rho$ & \parRho~kg/m$^3$ & \\
+Sea-level density & $\rho_0$ & 1.225~kg/m$^3$ & \\
+Lift curve slope (swept wing) & $a_0$ & \parAzero~rad$^{-1}$ & AR \parAR, $\Lambda_{1/4}=25^\circ$ \cite{raymer} \\
+Reference gust (EAS) & $U_{\mathrm{ref,EAS}}$ & \parUrefEASft~ft/s & 25.341(a)(5) \cite{cfr} \\
+Reference gust (TAS) & $\Uref$ & \parUrefTAS~m/s & \\
+Alleviation factor & $F_g$ & \parFg & 25.341(a)(6) \cite{cfr,airbusAC} \\
+Gust gradient & $H$ & 30--350~ft & 25.341(a)(3) \cite{cfr} \\
+First bending frequency & $f_1$ & \parFone~Hz & \\
+First bending period & $T_1$ & \Tone~s & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section*{Acknowledgments: use of generative AI}
-\draftnote{Make this match what the group actually did; the grader wants a clear, honest picture.}
-We used a generative AI assistant (Claude) throughout the project. It helped brainstorm candidate
-premises and drafted the report outline and work plan; suggested the method of lines with Hermite
-elements and the trapezoid method, which we then justified against Lectures 10--19; drafted the
-code for the finite element assembly, the time marcher, the verification checks and the figure
-scripts; and drafted the text of this report. We checked every derivation against the lecture
-notes, reran every script and verified each result against the independent checks of
-\cref{sec:validation}, chose the parameters and the study design, and rewrote all of the prose
-ourselves before submission.
+We used a generative AI assistant (Claude, Anthropic) throughout the project, from ideation to the
+final draft. \emph{Ideation and planning:} starting from our Project~1 feedback, it drafted the
+report outline and work plan, including the premise, the research question and the backup premise.
+\emph{Method selection:} it proposed the method of lines with cubic Hermite elements and the
+trapezoid method, with the stability, stiffness and cost arguments of \cref{sec:method}.
+\emph{Code:} it wrote the \texttt{wingust} package (finite element assembly, trapezoid marcher,
+root-moment recovery, gust model), the verification checks and tests, the study scripts 01--10,
+the GitHub Actions workflow and the scripts that generate the figures and the numbers quoted in
+this report. \emph{Parameters:} it researched the A320-200 data and the 14~CFR~25.341 gust values
+and derived the wing mass, stiffness and lift-curve slope in \cref{app:params}, citing each source.
+\emph{Results and writing:} it ran the gust, stiffness, spanwise and engine studies, made the
+figures, and drafted the text of Sections~2--4 and the appendix; Section~1 was written by the group
+and later merged with the AI-drafted parameter section.
+\draftnote{Group: replace this note with what you did yourselves, specifically. For example, which
+derivations you checked against the lectures, which results you reran or verified, which choices you
+made or changed, and which sections you rewrote. The grader asked for a clear picture of how AI was
+used, so keep both parts honest.}
 
 \end{document}

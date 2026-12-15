@@ -1,0 +1,20 @@
+{
+ "engMass": "3{,}400",
+ "engX": "3.8",
+ "engXoverL": "0.25",
+ "engFone": "3.14",
+ "engFoneChange": "1.7",
+ "engHstar": "182",
+ "engMstar": "2.44",
+ "engDstar": "1.23",
+ "engMstarChange": "+2.6",
+ "engMstarChangeAbs": "2.6",
+ "engFoneTip": "1.44",
+ "engXTipFrac": "0.8",
+ "engDTip": "1.30",
+ "engMstarMidChange": "+13.6",
+ "engFoneMid": "2.51",
+ "engHstarMid": "198",
+ "engHstarTip": "350",
+ "engMstarTipChange": "+21.3"
+}
